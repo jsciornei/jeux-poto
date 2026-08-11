@@ -78,7 +78,7 @@ export default function ResolutionBar({
           </button>
         ) : phase === 'REROLL' ? (
           <p className="text-center text-[0.66rem] text-[var(--muted)]">
-            Choisissez les dés à relancer, puis validez au-dessus.
+            Préparez vos combos, votre réserve ou un Crochetage, puis choisissez les dés à relancer.
           </p>
         ) : phase === 'ACTION' ? (
           <div className="flex flex-col items-center gap-2">

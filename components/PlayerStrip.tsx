@@ -6,8 +6,17 @@ import Die, { type DieTag } from './Die';
 import FaceGlyph from './FaceGlyph';
 import Portrait from './Portrait';
 import Tray from './Tray';
-import { canReroll, canUnreserve, getPotential, getUnusedCapacity, poolDice, GAME_CONFIG, getClass } from '@/game';
-import type { Command, Die as DieModel, GameState, PlayerId } from '@/game';
+import {
+  canReroll,
+  canUnreserve,
+  getPotential,
+  getUnusedCapacity,
+  isLegalTarget,
+  poolDice,
+  GAME_CONFIG,
+  getClass,
+} from '@/game';
+import type { Command, DiceFace, Die as DieModel, GameState, PlayerId } from '@/game';
 
 interface PlayerStripProps {
   state: GameState;
@@ -21,6 +30,9 @@ interface PlayerStripProps {
   isFreeReroll: (die: DieModel) => boolean;
   onDieClick: (dieId: string) => void;
   onTagClick: (dieId: string) => void;
+  onLockPickDrop: (dieId: string, targetDieId: string) => void;
+  showArcaneChoices: (die: DieModel) => boolean;
+  onArcaneFacePick: (face: DiceFace) => void;
 }
 
 const PHASE_TITLE: Record<string, string> = {
@@ -42,6 +54,9 @@ export default function PlayerStrip({
   isFreeReroll,
   onDieClick,
   onTagClick,
+  onLockPickDrop,
+  showArcaneChoices,
+  onArcaneFacePick,
 }: PlayerStripProps) {
   const player = state.players[playerId];
   const profile = getClass(player.classId);
@@ -64,6 +79,17 @@ export default function PlayerStrip({
   const deadLocks = profile.canSwap
     ? 0
     : player.dice.filter((die) => die.status === 'available' && die.face === 'LOCK').length;
+  const activePlayer = state.turn.activePlayer;
+  const activeProfile = getClass(state.players[activePlayer].classId);
+  const canReceiveLockPick = (die: DieModel): boolean =>
+    playerId !== activePlayer &&
+    (phase === 'REROLL' || phase === 'ACTION') &&
+    !state.turn.pendingAction &&
+    activeProfile.canSwap &&
+    state.players[activePlayer].dice.some(
+      (candidate) => candidate.status === 'available' && candidate.face === 'LOCK',
+    ) &&
+    isLegalTarget('LOCK_PICK', die);
 
   const tagFor = (die: DieModel): DieTag | undefined => {
     if (die.status !== 'available') return undefined;
@@ -71,7 +97,7 @@ export default function PlayerStrip({
     if (isFreeReroll(die)) return 'free';
     if (inReroll) {
       if (!canReroll(die)) return 'locked';
-      return die.markedForReroll ? 'reroll' : 'keep';
+      return die.markedForReroll ? 'reroll' : undefined;
     }
     return undefined;
   };
@@ -211,13 +237,34 @@ export default function PlayerStrip({
                   targetable={isTargetable(die)}
                   clickable={isClickable(die)}
                   free={isFreeReroll(die)}
-                  badge={die.status === 'consumed' ? '✓' : undefined}
+                  badge={
+                    die.status === 'consumed' ? '✓' : inReroll && die.markedForReroll ? '↻' : undefined
+                  }
                   tag={tagFor(die)}
                   onClick={() => onDieClick(die.id)}
                   onTagClick={
                     inReroll && canReroll(die) ? () => onTagClick(die.id) : undefined
                   }
                   draggable={isActive && die.status === 'available'}
+                  dropTargetable={canReceiveLockPick(die)}
+                  onDragOver={
+                    canReceiveLockPick(die)
+                      ? (event) => {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = 'move';
+                        }
+                      : undefined
+                  }
+                  onDrop={
+                    canReceiveLockPick(die)
+                      ? (event) => {
+                          event.preventDefault();
+                          onLockPickDrop(event.dataTransfer.getData('text/plain'), die.id);
+                        }
+                      : undefined
+                  }
+                  arcaneChoices={showArcaneChoices(die)}
+                  onArcaneChoice={onArcaneFacePick}
                 />
               ))
             )}

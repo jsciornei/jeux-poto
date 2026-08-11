@@ -8,13 +8,14 @@ import {
   findCombo,
   freeReserveSlots,
   GAME_CONFIG,
+  getClass,
+  getComboDice,
   getCombo,
-  getSelectedDice,
   isReserved,
 } from '@/game';
 import type { Command, GameState, PlayerId, PreparedCombo } from '@/game';
 
-type DropZone = 'combo' | 'reserve';
+type DropZone = 'combo' | 'reserve' | 'exile';
 
 /**
  * Barre sous les dés : les emplacements de combo à gauche, la réserve à droite.
@@ -35,8 +36,17 @@ export default function Tray({
   const [over, setOver] = useState<DropZone | null>(null);
   const player = state.players[playerId];
   const reserved = player.dice.filter(isReserved);
-  const selected = isActive ? getSelectedDice(state, playerId) : [];
+  const selected = isActive ? getComboDice(state, playerId) : [];
   const slots = GAME_CONFIG.RESERVE_SLOTS;
+  const { activePlayer, pendingAction, phase } = state.turn;
+  const activePlayerState = state.players[activePlayer];
+  const canReceiveExile =
+    playerId !== activePlayer &&
+    (phase === 'REROLL' || phase === 'ACTION') &&
+    !pendingAction &&
+    getClass(activePlayerState.classId).canCurse &&
+    activePlayerState.dice.some((die) => die.status === 'available' && die.face === 'SKULL') &&
+    freeReserveSlots(state, playerId) > 0;
 
   const combo = selected.length === 2 ? findCombo(selected[0].face, selected[1].face) : undefined;
 
@@ -46,7 +56,7 @@ export default function Tray({
   };
 
   const allow = (zone: DropZone) => (event: DragEvent) => {
-    if (!isActive) return;
+    if (!isActive && !(zone === 'exile' && canReceiveExile)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
     setOver(zone);
@@ -58,16 +68,17 @@ export default function Tray({
     setOver(null);
     const die = dieFrom(event);
     if (!die || !isActive) return;
-    if (selected.some((item) => item.id === die.id)) return;
-    // Les deux cases sont pleines : on repart d'une paire neuve.
-    if (selected.length >= 2) dispatch({ type: 'CLEAR_SELECTION' });
-    dispatch({ type: 'TOGGLE_SELECT', dieId: die.id });
+    dispatch({ type: 'ADD_TO_COMBO', dieId: die.id });
   };
 
   const dropOnReserve = (event: DragEvent) => {
     event.preventDefault();
     setOver(null);
     const die = dieFrom(event);
+    if (canReceiveExile) {
+      dispatch({ type: 'NECRO_EXILE_DROP', dieId: event.dataTransfer.getData('text/plain') });
+      return;
+    }
     if (!die || !isActive) return;
     dispatch({ type: 'RESERVE_DIE', dieId: die.id });
   };
@@ -108,7 +119,7 @@ export default function Tray({
                   ? 'aucun combo'
                   : selected.length === 1
                     ? 'encore 1 dé'
-                    : 'glissez 2 dés'}
+                    : 'glissez un dé ici'}
             </span>
           </>
         ) : player.combos.length === 0 ? (
@@ -118,8 +129,8 @@ export default function Tray({
 
       {/* ---- Réserve ---- */}
       <div
-        className="tray-zone ml-auto"
-        onDragOver={allow('reserve')}
+        className={`tray-zone ml-auto ${canReceiveExile ? 'tray-zone-exile-target' : ''}`}
+        onDragOver={allow(canReceiveExile ? 'exile' : 'reserve')}
         onDragLeave={() => setOver(null)}
         onDrop={dropOnReserve}
       >
@@ -156,6 +167,8 @@ export default function Tray({
           <span className="tray-hint">
             {freeReserveSlots(state, playerId) > 0 ? 'glissez un dé' : 'pleine'}
           </span>
+        ) : canReceiveExile ? (
+          <span className="tray-hint tray-hint-exile">glissez un 💀 pour l’exiler</span>
         ) : null}
       </div>
     </div>
@@ -168,7 +181,7 @@ function ComboSlot({
   die,
   highlight,
 }: {
-  die?: ReturnType<typeof getSelectedDice>[number];
+  die?: ReturnType<typeof getComboDice>[number];
   highlight?: boolean;
 }) {
   if (!die) return <span className={`tray-slot ${highlight ? 'tray-slot-over' : ''}`} />;

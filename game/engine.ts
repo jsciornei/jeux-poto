@@ -1,5 +1,7 @@
 import {
+  canArcaneShift,
   canFreeReroll,
+  getComboDice,
   getSelectedDice,
   canReserve,
   canUnreserve,
@@ -117,6 +119,7 @@ export function createInitialState(): GameState {
       phase: 'SETUP',
       activePlayer: 'P1',
       selectedDiceIds: [],
+      comboDiceIds: [],
       pendingAction: null,
       rerollAnimating: false,
     },
@@ -156,8 +159,14 @@ export function reduce(state: GameState, command: Command): GameState {
     case 'TOGGLE_SELECT':
       return toggleSelect(state, command.dieId);
 
+    case 'ADD_TO_COMBO':
+      return addToCombo(state, command.dieId);
+
     case 'FREE_REROLL':
       return freeReroll(state, command.dieId);
+
+    case 'BEGIN_ILLUSION':
+      return beginIllusion(state, command.dieId);
 
     case 'CLEAR_SELECTION': {
       if (state.turn.pendingAction) return state;
@@ -178,6 +187,12 @@ export function reduce(state: GameState, command: Command): GameState {
 
     case 'PICK_TARGET':
       return pickTarget(state, command.dieId);
+
+    case 'LOCK_PICK_DROP':
+      return lockPickDrop(state, command.dieId, command.targetDieId);
+
+    case 'NECRO_EXILE_DROP':
+      return necroExileDrop(state, command.dieId);
 
     case 'PICK_FACE':
       return pickFace(state, command.face);
@@ -233,6 +248,7 @@ function startGame(
     phase: 'ROLL',
     activePlayer: 'P1',
     selectedDiceIds: [],
+    comboDiceIds: [],
     pendingAction: null,
     rerollAnimating: false,
   };
@@ -280,6 +296,7 @@ function rollRound(state: GameState): GameState {
   draft.turn.activePlayer = 'P1';
   draft.turn.rerollAnimating = false;
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   draft.turn.pendingAction = null;
   draft.lastResolution = null;
 
@@ -348,6 +365,7 @@ function endReroll(state: GameState): GameState {
     draft.turn.activePlayer = 'P1';
   }
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   return draft;
 }
 
@@ -370,18 +388,27 @@ function toggleSelect(state: GameState, dieId: string): GameState {
   if (index >= 0) selected.splice(index, 1);
   else selected.push(dieId);
 
-  // Deux dés qui forment un combo se posent aussitôt dans les cases : les y
-  // placer, c'est les engager. Ils y restent jusqu'à la résolution.
-  // Les combos à cible (Corruption, Transmutation) attendent leur cible.
-  const pair = getSelectedDice(draft, active);
-  if (pair.length === 2 && pair.every(isUsable)) {
-    const combo = findCombo(pair[0].face, pair[1].face);
-    if (combo && combo.target === 'none') {
-      const offer = getOffers(draft, active).find((candidate) => candidate.id === 'COMBO');
-      if (offer) return applyOffer(draft, active, offer, null, null);
-    }
-  }
   return draft;
+}
+
+/** Un combo est engagé uniquement depuis sa zone de glisser-déposer. */
+function addToCombo(state: GameState, dieId: string): GameState {
+  const { phase, pendingAction } = state.turn;
+  if ((phase !== 'REROLL' && phase !== 'ACTION') || pendingAction) return state;
+  const active = state.turn.activePlayer;
+  const die = findDie(state.players[active], dieId);
+  if (!die || !isUsable(die)) return state;
+
+  const draft = clone(state);
+  if (draft.turn.comboDiceIds.includes(dieId)) return state;
+  if (getComboDice(draft, active).length >= 2) draft.turn.comboDiceIds = [];
+  draft.turn.comboDiceIds.push(dieId);
+
+  const pair = getComboDice(draft, active);
+  if (pair.length !== 2 || !findCombo(pair[0].face, pair[1].face)) return draft;
+  draft.turn.selectedDiceIds = [...draft.turn.comboDiceIds];
+  draft.turn.comboDiceIds = [];
+  return beginAction(draft, 'COMBO');
 }
 
 /**
@@ -403,6 +430,7 @@ function freeReroll(state: GameState, dieId: string): GameState {
   target.markedForReroll = false;
   // Le dé relancé n'est plus forcément jouable dans la sélection en cours.
   draft.turn.selectedDiceIds = draft.turn.selectedDiceIds.filter((id) => id !== dieId);
+  draft.turn.comboDiceIds = draft.turn.comboDiceIds.filter((id) => id !== dieId);
   pushLog(
     draft,
     active,
@@ -410,6 +438,18 @@ function freeReroll(state: GameState, dieId: string): GameState {
     'magic',
   );
   return draft;
+}
+
+/** Prépare l'Illusion depuis le clic direct sur le ✨ de l'Arcaniste. */
+function beginIllusion(state: GameState, dieId: string): GameState {
+  const active = state.turn.activePlayer;
+  const die = findDie(state.players[active], dieId);
+  if (!die || !canArcaneShift(state, active, die)) return state;
+
+  const draft = clone(state);
+  draft.turn.selectedDiceIds = [dieId];
+  draft.turn.comboDiceIds = [];
+  return beginAction(draft, 'ILLUSION');
 }
 
 function beginAction(state: GameState, actionId: ActionId): GameState {
@@ -462,6 +502,83 @@ function pickTarget(state: GameState, dieId: string): GameState {
 
   const offer = toOffer(pending);
   return applyOffer(clone(state), active, offer, dieId, null);
+}
+
+/**
+ * Raccourci d'interface pour le geste du Voleur. Les mêmes contraintes que le
+ * parcours sélection → action → cible sont vérifiées ici, côté moteur.
+ */
+function lockPickDrop(state: GameState, dieId: string, targetDieId: string): GameState {
+  if ((state.turn.phase !== 'REROLL' && state.turn.phase !== 'ACTION') || state.turn.pendingAction) {
+    return state;
+  }
+  const active = state.turn.activePlayer;
+  const player = state.players[active];
+  const own = findDie(player, dieId);
+  const target = findDie(state.players[opponentOf(active)], targetDieId);
+  if (
+    !getClass(player.classId).canSwap ||
+    !own ||
+    !isAvailable(own) ||
+    !isLocked(own) ||
+    !target ||
+    !isLegalTarget('LOCK_PICK', target)
+  ) {
+    return state;
+  }
+
+  return applyOffer(
+    clone(state),
+    active,
+    {
+      id: 'LOCK_PICK',
+      label: 'Crochetage',
+      detail: 'Échange ce 🔒 contre un dé adverse',
+      damage: 0,
+      defense: 0,
+      targetScope: 'enemyDie',
+      needsFace: false,
+      diceIds: [dieId],
+    },
+    targetDieId,
+    null,
+  );
+}
+
+/** Raccourci d'interface pour déposer un 💀 du Nécromancien en réserve adverse. */
+function necroExileDrop(state: GameState, dieId: string): GameState {
+  if ((state.turn.phase !== 'REROLL' && state.turn.phase !== 'ACTION') || state.turn.pendingAction) {
+    return state;
+  }
+  const active = state.turn.activePlayer;
+  const player = state.players[active];
+  const skull = findDie(player, dieId);
+  if (
+    !getClass(player.classId).canCurse ||
+    !skull ||
+    !isUsable(skull) ||
+    skull.face !== 'SKULL' ||
+    freeReserveSlots(state, opponentOf(active)) === 0
+  ) {
+    return state;
+  }
+
+  return applyOffer(
+    clone(state),
+    active,
+    {
+      id: 'NECRO_EXILE',
+      label: 'Exil',
+      detail: `Ce 💀 hante la réserve adverse : −${GAME_CONFIG.EXILE_DAMAGE_PER_SKULL} PV par tour`,
+      damage: 0,
+      defense: 0,
+      targetScope: 'none',
+      needsFace: false,
+      diceIds: [dieId],
+    },
+    null,
+    null,
+  );
 }
 
 function pickFace(state: GameState, face: ShiftTarget): GameState {
@@ -606,6 +723,7 @@ function applyOffer(
       });
       draft.nextActionId += 1;
       draft.turn.selectedDiceIds = [];
+      draft.turn.comboDiceIds = [];
       draft.turn.pendingAction = null;
       return draft;
     }
@@ -646,6 +764,7 @@ function applyOffer(
   draft.nextActionId += 1;
 
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   draft.turn.pendingAction = null;
   return draft;
 }
@@ -679,6 +798,7 @@ function cancelCommitted(state: GameState, committedId: number): GameState {
   player.defense -= entry.defense;
   player.committed = player.committed.filter((item) => item.id !== committedId);
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   pushLog(draft, active, `${entry.label} annulé — dés rendus.`, 'neutral');
   return draft;
 }
@@ -697,6 +817,7 @@ function reserveDie(state: GameState, dieId: string): GameState {
   target.status = 'reserved';
   target.markedForReroll = false;
   draft.turn.selectedDiceIds = draft.turn.selectedDiceIds.filter((id) => id !== dieId);
+  draft.turn.comboDiceIds = draft.turn.comboDiceIds.filter((id) => id !== dieId);
   pushLog(
     draft,
     active,
@@ -740,6 +861,7 @@ function cancelCombo(state: GameState, comboId: number): GameState {
   }
   player.combos = player.combos.filter((item) => item.id !== comboId);
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   pushLog(draft, active, `${entry.name} annulé — dés rendus.`, 'neutral');
   return draft;
 }
@@ -795,6 +917,7 @@ function endTurn(state: GameState): GameState {
   let draft = clone(state);
   draft.turn.pendingAction = null;
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
 
   // Valider le tour compte automatiquement tous les dés encore utilisables :
   // aucun dé ne peut plus être gâché par oubli.
@@ -982,6 +1105,7 @@ function resolveRound(draft: GameState): GameState {
 
   draft.turn.phase = 'RESOLUTION';
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   draft.turn.pendingAction = null;
   return draft;
 }
@@ -1013,6 +1137,7 @@ function nextRound(state: GameState): GameState {
     player.defense = 0;
   }
   draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
   draft.turn.pendingAction = null;
   return draft;
 }

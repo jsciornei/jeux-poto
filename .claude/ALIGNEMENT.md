@@ -42,8 +42,8 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 | Un 💀 en combo ne déclenche pas sa pénalité standard | 04 | tests 23 |
 | Corruption du destin et Transmutation exécutées pendant la manipulation | 05 | tests 23 |
 | 🔒 exclu de tout combo | 04 · 05 | tests 23 |
-| Exil du Nécromancien : réserve adverse, définitif, dot par tour | 02 | tests 11 |
-| Illusion de l'Arcaniste : ⚔️ 🔥 💀 🛡️, jamais 🔒 | 02 | tests 8 |
+| Exil du Nécromancien : réserve adverse, définitif, dot par tour, aux deux manipulations | 02 · 03 | tests 11 · 25 |
+| Illusion de l'Arcaniste : ⚔️ 🔥 💀 🛡️, jamais 🔒, aux deux manipulations | 02 · 03 | tests 8 · 25 |
 | Ordre strict de résolution (soins → défense → attaque → directs → conditionnels) | 01 | tests 15 · 23 |
 | Lancer partiel : seuls les dés hors réserve sont relancés | 03 | tests 22 |
 
@@ -51,14 +51,14 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 
 | Manque | Fichier | Note |
 |---|---|---|
-| **Deux phases de manipulation réellement séparées** | 03 | Simplification assumée : la phase de relance porte la 1re manipulation (combos + réserve uniquement), la phase d'action la 2e (capacités comprises). 4 passages de main au lieu de 6. L'interface nomme désormais les deux phases « 1re / 2e manipulation » pour lever l'ambiguïté. |
+| **Deux phases de manipulation réellement séparées** | 03 | Simplification assumée : la phase de relance porte la 1re manipulation (combos, réserve et Crochetage), la phase d'action la 2e (autres capacités comprises). 4 passages de main au lieu de 6. L'interface nomme désormais les deux phases « 1re / 2e manipulation » pour lever l'ambiguïté. |
 
 ## Découpage effectif des manipulations
 
 | Phase affichée | Autorisé | Fichier |
 |---|---|---|
-| **1re manipulation · relance** | réserver **et sortir de réserve**, préparer des combos, cocher les dés à relancer | 03 §2 et §3 |
-| **2e manipulation · actions** | réserver **et sortir de réserve**, combos, et **toutes les capacités** : ✨ relance / Illusion, 💀 Exil, 🔒 Crochetage | 03 §4 |
+| **1re manipulation · relance** | réserver **et sortir de réserve**, préparer des combos, utiliser le 🔒 pour un Crochetage, exiler un 💀 dans la réserve adverse, transformer un ✨ avec Illusion, cocher les dés à relancer | 03 §2 et §3 |
+| **2e manipulation · actions** | réserver **et sortir de réserve**, combos et toutes les capacités de manipulation | 03 §4 |
 
 ## ⚠️ Contradictions à trancher
 

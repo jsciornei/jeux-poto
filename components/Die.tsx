@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import FaceGlyph from './FaceGlyph';
-import { FACES, GAME_CONFIG } from '@/game';
+import { arcaneTargets, FACES, GAME_CONFIG } from '@/game';
 import type { DiceFace, Die as DieModel } from '@/game';
 
 export type DieTag = 'keep' | 'reroll' | 'free' | 'locked';
@@ -25,6 +25,13 @@ interface DieProps {
   draggable?: boolean;
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  /** Cible disponible pour un geste de glisser-déposer. */
+  dropTargetable?: boolean;
+  onDragOver?: (event: DragEvent<HTMLDivElement>) => void;
+  onDrop?: (event: DragEvent<HTMLDivElement>) => void;
+  /** Les quatre faces que l'Arcaniste peut choisir au-dessus de son ✨. */
+  arcaneChoices?: boolean;
+  onArcaneChoice?: (face: DiceFace) => void;
 }
 
 const TAG_LABEL: Record<DieTag, string> = {
@@ -52,6 +59,11 @@ export default function Die({
   draggable,
   onDragStart,
   onDragEnd,
+  dropTargetable,
+  onDragOver,
+  onDrop,
+  arcaneChoices,
+  onArcaneChoice,
 }: DieProps) {
   const [display, setDisplay] = useState<DiceFace>(die.face);
   const [rolling, setRolling] = useState(false);
@@ -95,9 +107,30 @@ export default function Die({
     .join(' ');
 
   const interactive = Boolean(clickable && onClick);
+  const acceptsDrop = Boolean(onDrop);
+  const enablesDrag = Boolean(draggable);
 
   return (
-    <div className="flex flex-col items-center">
+    <div
+      className={`relative flex flex-col items-center ${dropTargetable ? 'die-drop-target' : ''}`}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
+      {arcaneChoices ? (
+        <div className="die-arcane-choices" role="group" aria-label="Choisir la nouvelle face du dé">
+          {arcaneTargets().map((face) => (
+            <button
+              key={face}
+              type="button"
+              className="die-arcane-choice"
+              onClick={() => onArcaneChoice?.(face)}
+              aria-label={`Transformer en ${face}`}
+            >
+              <FaceGlyph face={face} />
+            </button>
+          ))}
+        </div>
+      ) : null}
       <button
         type="button"
         className={classes}
@@ -110,7 +143,9 @@ export default function Die({
         onDragEnd={() => onDragEnd?.()}
         style={{ '--roll-duration': `${GAME_CONFIG.ROLL_ANIMATION_MS}ms` } as React.CSSProperties}
         onClick={interactive ? onClick : undefined}
-        disabled={!interactive}
+        disabled={!interactive && !acceptsDrop && !enablesDrag}
+        tabIndex={!interactive && (acceptsDrop || enablesDrag) ? -1 : undefined}
+        aria-disabled={!interactive}
         aria-pressed={selected}
       >
         <FaceGlyph face={display} />

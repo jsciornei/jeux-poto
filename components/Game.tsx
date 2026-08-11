@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import Board from './Board';
 import ClassSelect from './ClassSelect';
 import GameOverOverlay from './GameOverOverlay';
 import ResolutionOverlay from './ResolutionOverlay';
+import TurnAnnouncement from './TurnAnnouncement';
 import { createInitialState, GAME_CONFIG, randomSeed, reduce } from '@/game';
 import type { ClassId } from '@/game';
 
@@ -14,6 +15,7 @@ import type { ClassId } from '@/game';
  */
 export default function Game() {
   const [state, dispatch] = useReducer(reduce, undefined, createInitialState);
+  const [announcementKey, setAnnouncementKey] = useState<string | null>(null);
 
   // Après une relance, on laisse les dés rouler avant de passer la main.
   const { rerollAnimating } = state.turn;
@@ -26,6 +28,24 @@ export default function Game() {
     return () => window.clearTimeout(timer);
   }, [rerollAnimating]);
 
+  // Une annonce brève marque chaque passage de phase ou de joueur sans
+  // interrompre la manipulation du plateau.
+  const { round, phase, activePlayer } = state.turn;
+  const transitionKey = `${round}:${phase}:${activePlayer}`;
+  useEffect(() => {
+    const announce = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
+    if (!announce) {
+      setAnnouncementKey(null);
+      return;
+    }
+
+    setAnnouncementKey(transitionKey);
+    const timer = window.setTimeout(() => {
+      setAnnouncementKey((current) => (current === transitionKey ? null : current));
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [phase, transitionKey]);
+
   const start = (p1Class: ClassId, p2Class: ClassId) =>
     dispatch({ type: 'START_GAME', p1Class, p2Class, seed: randomSeed() });
 
@@ -36,6 +56,8 @@ export default function Game() {
   return (
     <>
       <Board state={state} dispatch={dispatch} onQuit={() => dispatch({ type: 'RESTART' })} />
+
+      {announcementKey === transitionKey ? <TurnAnnouncement state={state} /> : null}
 
       {state.turn.phase === 'RESOLUTION' ? (
         <ResolutionOverlay state={state} dispatch={dispatch} />

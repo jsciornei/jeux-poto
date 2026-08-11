@@ -6,7 +6,7 @@ import GlyphText from './GlyphText';
 import PlayerStrip from './PlayerStrip';
 import QuickRules from './QuickRules';
 import ResolutionBar from './ResolutionBar';
-import { canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
+import { canArcaneShift, canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
 import type { Command, Die, GameState, PlayerId } from '@/game';
 
 const PHASE_LABEL: Record<string, string> = {
@@ -52,7 +52,7 @@ export default function Board({
     return phase === 'ACTION';
   };
 
-  /** Un ✨ se relance d'un clic ; les autres dés se sélectionnent. */
+  /** Un ✨ se relance ou ouvre son Illusion d'un clic ; les autres dés se sélectionnent. */
   const isFreeReroll = (ownerId: PlayerId, die: Die): boolean =>
     canFreeReroll(state, ownerId, die);
 
@@ -71,8 +71,15 @@ export default function Board({
       dispatch({ type: 'FREE_REROLL', dieId });
       return;
     }
-    // Le corps du dé sert à composer (combo, réserve, capacité) dans les deux
-    // phases ; la pastille sous le dé gère la relance.
+    if (canArcaneShift(state, ownerId, die)) {
+      dispatch({ type: 'BEGIN_ILLUSION', dieId });
+      return;
+    }
+    if (phase === 'REROLL' && canReroll(die)) {
+      dispatch({ type: 'TOGGLE_REROLL_MARK', dieId });
+      return;
+    }
+    // En seconde manipulation, le clic sert à composer une action.
     dispatch({ type: 'TOGGLE_SELECT', dieId });
   };
 
@@ -93,6 +100,15 @@ export default function Board({
       isFreeReroll={(die) => isFreeReroll(id, die)}
       onDieClick={(dieId) => handleDieClick(id, dieId)}
       onTagClick={(dieId) => handleTagClick(id, dieId)}
+      onLockPickDrop={(dieId, targetDieId) =>
+        dispatch({ type: 'LOCK_PICK_DROP', dieId, targetDieId })
+      }
+      showArcaneChoices={(die) =>
+        id === activePlayer &&
+        pendingAction?.actionId === 'ILLUSION' &&
+        pendingAction.targetDieId === die.id
+      }
+      onArcaneFacePick={(face) => dispatch({ type: 'PICK_FACE', face })}
     />
   );
 

@@ -24,6 +24,9 @@ Avant la relance générale, le joueur organise son pool.
 - Il peut **conserver** des dés : ils ne seront pas inclus dans la relance générale, mais participeront à la résolution s'ils ne sont ni consommés ni mis en réserve.
 - Il peut préparer des **combos** avec des paires de dés disponibles. Les dés concernés deviennent `consumed` jusqu'au tour suivant et ne produisent plus leur effet standard.
 - Il peut placer jusqu'à `3 dés` dans sa **réserve**. Un dé réservé est conservé pour le tour suivant, ne sera pas relancé et ne compte pas dans la résolution du tour en cours.
+- Le Voleur peut déjà utiliser son `🔒` pour préparer un **Crochetage** sur un dé adverse valide : les deux pools ont été jetés.
+- Le Nécromancien peut déjà exiler son `💀` dans la réserve adverse : il y reste jusqu'à la fin de la partie et inflige `−1 PV` par tour.
+- L'Arcaniste peut déjà utiliser son `✨` pour choisir `⚔️`, `🔥`, `💀` ou `🛡️`, jamais `🔒`.
 
 ### 3. Relance générale
 
@@ -42,9 +45,6 @@ Après la relance générale, le joueur peut de nouveau organiser son pool.
 - Il peut placer des dés disponibles dans la réserve, dans la limite totale de `3` emplacements.
 - Il peut utiliser les capacités de manipulation disponibles :
   - `✨` : relance ce dé lui-même pour toutes les classes sauf l'Arcaniste ;
-  - `✨` de l'Arcaniste : transforme ce même dé en `⚔️`, `🔥`, `💀` ou `🛡️` ;
-  - `💀` du Nécromancien : contamination d'un dé adverse disponible ;
-  - `🔒` du Voleur : Crochetage d'un dé adverse valide ;
   - **Corruption du destin** : force l'adversaire à relancer un dé disponible ;
   - **Transmutation** : transforme un autre dé disponible en `⚔️`.
 

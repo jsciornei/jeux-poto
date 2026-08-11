@@ -310,10 +310,19 @@ body {
 }
 
 .die-marked {
+  transform: translateY(-4px) scale(1.06);
+  border-color: var(--self-light);
+  background: linear-gradient(145deg, #f1f6fd 0%, #bedaf3 100%);
   box-shadow:
     inset 0 2px 2px rgba(255, 255, 255, 0.8),
     0 0 0 2px var(--self-light),
-    0 0 18px -6px rgba(124, 182, 234, 0.9);
+    0 0 22px -4px rgba(124, 182, 234, 0.95);
+}
+
+.die-marked .die-badge {
+  border-color: var(--self-light);
+  background: #245b91;
+  color: #e9f6ff;
 }
 
 .die-consumed {
@@ -325,6 +334,56 @@ body {
 .die-targetable {
   cursor: crosshair;
   animation: target-pulse 1.15s ease-in-out infinite;
+}
+
+.die-arcane-choices {
+  position: absolute;
+  z-index: 10;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  display: flex;
+  gap: 0.18rem;
+  padding: 0.22rem;
+  border: 1px solid rgba(216, 188, 240, 0.72);
+  border-radius: 0.35rem;
+  background: rgba(20, 13, 29, 0.96);
+  box-shadow: 0 0 16px -3px rgba(216, 188, 240, 0.8);
+  transform: translateX(-50%);
+}
+
+.die-arcane-choice {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.22rem;
+  cursor: pointer;
+}
+
+.die-arcane-choice .glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.die-arcane-choice:hover,
+.die-arcane-choice:focus-visible {
+  border-color: var(--gold-light);
+  background: rgba(240, 220, 174, 0.16);
+  outline: none;
+}
+
+/* Cibles légales du Crochetage tant qu'un 🔒 du Voleur est disponible. */
+.die-drop-target .die {
+  border-color: rgba(216, 188, 240, 0.82);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.8),
+    0 0 0 2px rgba(216, 188, 240, 0.32),
+    0 0 16px -5px rgba(216, 188, 240, 0.9);
+}
+
+.die-drop-target .die:hover {
+  cursor: copy;
 }
 
 /* ✨ : un clic le relance gratuitement pendant la phase d'action. */
@@ -456,6 +515,12 @@ body {
   gap: 0.45rem;
 }
 
+.tray-zone-exile-target {
+  border-color: rgba(159, 79, 165, 0.75);
+  background: rgba(104, 44, 119, 0.16);
+  box-shadow: 0 0 14px -5px rgba(193, 106, 203, 0.95);
+}
+
 .tray-label {
   font-size: 0.52rem;
   font-weight: 700;
@@ -505,6 +570,10 @@ body {
 
 .tray-hint-on {
   color: var(--gold-light);
+}
+
+.tray-hint-exile {
+  color: #d8bcf0;
 }
 
 .tray-pair {
@@ -864,6 +933,77 @@ body {
   animation: fade-in 0.2s ease;
 }
 
+/* Transition brève de phase, inspirée des annonces de tour des jeux de cartes. */
+.turn-announcement {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: turn-announcement-in 0.26s ease both;
+}
+
+.turn-announcement-card {
+  width: min(92vw, 38rem);
+  padding: 1.1rem 2rem 1.2rem;
+  border-top: 1px solid rgba(240, 220, 174, 0.76);
+  border-bottom: 1px solid rgba(240, 220, 174, 0.76);
+  background:
+    linear-gradient(90deg, rgba(8, 7, 6, 0.72), rgba(13, 10, 8, 0.985) 15%, rgba(28, 22, 17, 0.995) 50%, rgba(13, 10, 8, 0.985) 85%, rgba(8, 7, 6, 0.72));
+  box-shadow: 0 0 42px 15px rgba(0, 0, 0, 0.72);
+  text-align: center;
+}
+
+.turn-announcement-round {
+  display: block;
+  margin-bottom: 0.18rem;
+  color: var(--gold);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.turn-announcement-title {
+  color: var(--gold-light);
+  font-size: clamp(1.8rem, 5vw, 3.1rem);
+  line-height: 1;
+  text-shadow: 0 0 22px rgba(240, 220, 174, 0.32);
+}
+
+.turn-announcement-detail {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.turn-announcement-detail strong {
+  color: var(--self-light);
+}
+
+.turn-announcement-detail span::before {
+  content: '—';
+  margin-right: 0.45rem;
+  color: var(--gold-dim);
+}
+
+@keyframes turn-announcement-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -935,7 +1075,8 @@ body {
   .die-rolling,
   .die-targetable,
   .overlay,
-  .rise-in {
+  .rise-in,
+  .turn-announcement {
     animation: none;
   }
 }

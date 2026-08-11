@@ -71,6 +71,12 @@ export function getSelectedDice(state: GameState, id: PlayerId): Die[] {
   return state.players[id].dice.filter((die) => selected.has(die.id) && isAvailable(die));
 }
 
+/** Dés présents dans la zone Combo ; ils ne viennent que du glisser-déposer. */
+export function getComboDice(state: GameState, id: PlayerId): Die[] {
+  const combo = new Set(state.turn.comboDiceIds);
+  return state.players[id].dice.filter((die) => combo.has(die.id) && isAvailable(die));
+}
+
 /* ------------------------------------------------------------------ */
 /* Calcul des dégâts                                                   */
 /* ------------------------------------------------------------------ */
@@ -117,8 +123,8 @@ function attackLabel(profile: CharacterClass, swords: number, flames: number): s
 /**
  * ✨ Focus — relance CE dé, d'un simple clic, à n'importe quel moment de son
  * tour. Gratuit, le dé n'est pas consommé, et la relance générale du tour
- * n'est pas entamée. L'Arcaniste fait exception : chez lui le ✨ se transforme
- * (voir `ARCANE_SHIFT`).
+ * n'est pas entamée. L'Arcaniste fait exception : chez lui le ✨ ouvre le
+ * choix de transformation.
  */
 export function canFreeReroll(state: GameState, playerId: PlayerId, die: Die): boolean {
   const { phase, activePlayer, pendingAction } = state.turn;
@@ -126,6 +132,16 @@ export function canFreeReroll(state: GameState, playerId: PlayerId, die: Die): b
   if (pendingAction || activePlayer !== playerId) return false;
   if (!isUsable(die) || die.face !== 'FOCUS') return false;
   return getClass(state.players[playerId].classId).focusMode === 'selfReroll';
+}
+
+/** ✨ de l'Arcaniste : un clic ouvre directement ses quatre transformations. */
+export function canArcaneShift(state: GameState, playerId: PlayerId, die: Die): boolean {
+  const { phase, activePlayer, pendingAction } = state.turn;
+  if ((phase !== 'REROLL' && phase !== 'ACTION') || pendingAction || activePlayer !== playerId) {
+    return false;
+  }
+  if (!isUsable(die) || die.face !== 'FOCUS') return false;
+  return getClass(state.players[playerId].classId).focusMode === 'shift';
 }
 
 /**
@@ -325,9 +341,17 @@ export function getOffers(state: GameState, playerId: PlayerId): ActionOffer[] {
     });
   }
 
-  // Première manipulation (phase de relance) : seuls les combos et la réserve
-  // y sont autorisés. Les capacités attendent la seconde manipulation (03).
-  if (state.turn.phase === 'REROLL') return offers.filter((offer) => offer.id === 'COMBO');
+  // Crochetage, Exil et Illusion sont disponibles dès la première
+  // manipulation : les deux joueurs ont déjà lancé leurs dés.
+  if (state.turn.phase === 'REROLL') {
+    return offers.filter(
+      (offer) =>
+        offer.id === 'COMBO' ||
+        offer.id === 'LOCK_PICK' ||
+        offer.id === 'NECRO_EXILE' ||
+        offer.id === 'ILLUSION',
+    );
+  }
 
   return offers;
 }
@@ -344,11 +368,18 @@ export function getSelectionHint(state: GameState, playerId: PlayerId): string |
   const counts = countFaces(selected);
   const enemyTargets = availableDice(state, opponentOf(playerId));
 
-  // 1re manipulation : seuls les combos et la réserve y sont permis (03).
+  // Le Crochetage est la seule capacité utilisable dès la première manipulation.
   if (state.turn.phase === 'REROLL') {
+    if (selected.length === 2 && findCombo(selected[0].face, selected[1].face)) {
+      return 'Ce combo se prépare en glissant les dés dans la zone Combo.';
+    }
     return selected.length === 2
       ? 'Ces deux dés ne forment aucun combo.'
-      : 'Ici : combos (2 dés) et réserve. Les capacités ✨ 💀 🔒 attendent la 2e manipulation, après la relance.';
+      : 'Ici : combos (2 dés), réserve, Crochetage avec un 🔒, Exil avec un 💀 et Illusion avec un ✨.';
+  }
+
+  if (selected.length === 2 && findCombo(selected[0].face, selected[1].face)) {
+    return 'Ce combo se prépare en glissant les dés dans la zone Combo.';
   }
 
   if (counts.FLAME > 0 && counts.SWORD === 0 && !profile.fireSolo) {

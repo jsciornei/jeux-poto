@@ -3,7 +3,7 @@
 import type { Dispatch } from 'react';
 import FaceGlyph from './FaceGlyph';
 import GlyphText from './GlyphText';
-import { arcaneTargets, getCombo, getOffers, getSelectionHint, FACE_META } from '@/game';
+import { arcaneTargets, getClass, getCombo, getOffers, getSelectionHint, FACE_META } from '@/game';
 import type {
   ActionOffer,
   Command,
@@ -34,9 +34,12 @@ export default function ActionColumn({
   // Les combos se préparent dès la première manipulation (phase de relance).
   const canAct = isActive && (phase === 'ACTION' || phase === 'REROLL');
 
-  const offers = canAct && !pendingAction ? getOffers(state, playerId) : [];
+  const offers = canAct && !pendingAction
+    ? getOffers(state, playerId).filter((offer) => offer.id !== 'COMBO')
+    : [];
   const hint = canAct && !pendingAction ? getSelectionHint(state, playerId) : null;
   const hasSelection = selectedDiceIds.length > 0;
+  const canLockPick = (phase === 'REROLL' || phase === 'ACTION') && getClass(player.classId).canSwap;
 
   return (
     <div className="flex h-full flex-col gap-2">
@@ -98,15 +101,19 @@ export default function ActionColumn({
             <p className="drop-hint">
               {phase === 'REROLL' ? (
                 <>
-                  Cliquez deux dés pour tenter un combo.
+                  Glissez deux dés dans la zone Combo.
                   <br />
-                  La pastille sous chaque dé gère la relance.
+                  {canLockPick
+                    ? 'Glissez aussi un 🔒 sur un dé adverse pour le crocheter.'
+                    : 'La pastille sous chaque dé gère la relance.'}
                 </>
               ) : (
                 <>
-                  Cliquez vos dés pour composer une action.
+                  Cliquez vos dés pour composer une action, ou glissez-les dans Combo.
                   <br />
-                  La combinaison possible s’affiche ici.
+                  {canLockPick
+                    ? 'Glissez aussi un 🔒 sur un dé adverse pour le crocheter.'
+                    : 'La combinaison possible s’affiche ici.'}
                 </>
               )}
             </p>

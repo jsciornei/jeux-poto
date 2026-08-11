@@ -275,6 +275,8 @@ export interface TurnState {
   activePlayer: PlayerId;
   /** Dés du joueur actif sélectionnés pour composer une action. */
   selectedDiceIds: string[];
+  /** Dés déposés dans la zone Combo par glisser-déposer. */
+  comboDiceIds: string[];
   pendingAction: PendingAction | null;
   /** Relance jouée : on laisse voir les dés avant de passer la main. */
   rerollAnimating: boolean;
@@ -344,11 +346,19 @@ export type Command =
   | { type: 'END_REROLL' }
   | { type: 'CONFIRM_REROLL' }
   | { type: 'TOGGLE_SELECT'; dieId: string }
+  /** Ajoute un dé dans la zone Combo par glisser-déposer. */
+  | { type: 'ADD_TO_COMBO'; dieId: string }
   | { type: 'FREE_REROLL'; dieId: string }
+  /** ✨ de l'Arcaniste : ouvre directement le choix de face. */
+  | { type: 'BEGIN_ILLUSION'; dieId: string }
   | { type: 'CLEAR_SELECTION' }
   | { type: 'BEGIN_ACTION'; actionId: ActionId }
   | { type: 'CANCEL_ACTION' }
   | { type: 'PICK_TARGET'; dieId: string }
+  /** Crochetage direct : un 🔒 du Voleur est déposé sur un dé adverse. */
+  | { type: 'LOCK_PICK_DROP'; dieId: string; targetDieId: string }
+  /** Exil direct : un 💀 du Nécromancien est déposé dans la réserve adverse. */
+  | { type: 'NECRO_EXILE_DROP'; dieId: string }
   | { type: 'PICK_FACE'; face: ShiftTarget }
   | { type: 'CANCEL_COMMITTED'; committedId: number }
   | { type: 'RESERVE_DIE'; dieId: string }
