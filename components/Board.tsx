@@ -11,8 +11,8 @@ import type { Command, Die, GameState, PlayerId } from '@/game';
 
 const PHASE_LABEL: Record<string, string> = {
   ROLL: 'Lancer',
-  REROLL: 'Relance',
-  ACTION: 'Actions',
+  REROLL: '1re manipulation · relance',
+  ACTION: '2e manipulation · actions',
   RESOLUTION: 'Résolution',
   GAME_OVER: 'Terminé',
 };

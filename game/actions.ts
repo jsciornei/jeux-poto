@@ -27,6 +27,16 @@ export function usableDice(state: GameState, id: PlayerId): Die[] {
   return state.players[id].dice.filter(isUsable);
 }
 
+/**
+ * Dés affichés dans la rangée du joueur : ni en réserve, ni engagés dans un
+ * combo. Un dé posé dans une case de combo y reste jusqu'à la résolution, il
+ * ne doit donc plus apparaître parmi les dés du tour.
+ */
+export function poolDice(state: GameState, id: PlayerId): Die[] {
+  const engaged = new Set(state.players[id].combos.flatMap((combo) => combo.diceIds));
+  return state.players[id].dice.filter((die) => !isReserved(die) && !engaged.has(die.id));
+}
+
 export function reservedDice(state: GameState, id: PlayerId): Die[] {
   return state.players[id].dice.filter(isReserved);
 }
@@ -45,12 +55,14 @@ export function canReserve(state: GameState, playerId: PlayerId, die: Die): bool
 }
 
 /**
- * Sortir un dé de la réserve : uniquement pendant la première manipulation
- * (phase de relance), et jamais un 💀 exilé.
+ * Sortir un dé de la réserve. Autorisé pendant les deux manipulations — le
+ * fichier 05 ne le prévoyait que pour la première, mais la réserve doit rester
+ * manipulable tout le tour. Un 💀 exilé, lui, ne sort jamais.
  */
 export function canUnreserve(state: GameState, playerId: PlayerId, die: Die): boolean {
   const { phase, activePlayer, pendingAction } = state.turn;
-  if (phase !== 'REROLL' || pendingAction || activePlayer !== playerId) return false;
+  if (phase !== 'REROLL' && phase !== 'ACTION') return false;
+  if (pendingAction || activePlayer !== playerId) return false;
   return isReserved(die) && !die.exiled;
 }
 
@@ -331,6 +343,13 @@ export function getSelectionHint(state: GameState, playerId: PlayerId): string |
   const profile = getClass(state.players[playerId].classId);
   const counts = countFaces(selected);
   const enemyTargets = availableDice(state, opponentOf(playerId));
+
+  // 1re manipulation : seuls les combos et la réserve y sont permis (03).
+  if (state.turn.phase === 'REROLL') {
+    return selected.length === 2
+      ? 'Ces deux dés ne forment aucun combo.'
+      : 'Ici : combos (2 dés) et réserve. Les capacités ✨ 💀 🔒 attendent la 2e manipulation, après la relance.';
+  }
 
   if (counts.FLAME > 0 && counts.SWORD === 0 && !profile.fireSolo) {
     return 'Le 🔥 ne blesse pas seul : ajoutez au moins un ⚔️ à la sélection.';

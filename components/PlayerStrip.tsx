@@ -6,7 +6,7 @@ import Die, { type DieTag } from './Die';
 import FaceGlyph from './FaceGlyph';
 import Portrait from './Portrait';
 import Tray from './Tray';
-import { canReroll, getPotential, getUnusedCapacity, isReserved, GAME_CONFIG, getClass } from '@/game';
+import { canReroll, canUnreserve, getPotential, getUnusedCapacity, poolDice, GAME_CONFIG, getClass } from '@/game';
 import type { Command, Die as DieModel, GameState, PlayerId } from '@/game';
 
 interface PlayerStripProps {
@@ -25,8 +25,8 @@ interface PlayerStripProps {
 
 const PHASE_TITLE: Record<string, string> = {
   ROLL: 'en attente du lancer',
-  REROLL: 'phase de relance',
-  ACTION: 'phase d’action',
+  REROLL: '1re manipulation',
+  ACTION: '2e manipulation',
   RESOLUTION: 'résolution',
   GAME_OVER: 'fin du duel',
 };
@@ -51,7 +51,7 @@ export default function PlayerStrip({
   const rolling = state.turn.rerollAnimating;
   const markedCount = player.dice.filter((die) => die.markedForReroll).length;
   // Le pool du tour : la réserve a sa propre zone, et avant le lancer il n'y a rien.
-  const pool = phase === 'ROLL' ? [] : player.dice.filter((die) => !isReserved(die));
+  const pool = phase === 'ROLL' ? [] : poolDice(state, playerId);
 
   const skulls = profile.immuneToSkull
     ? 0
@@ -176,10 +176,28 @@ export default function PlayerStrip({
         {/* ---- Dés ---- */}
         <div className="flex flex-col gap-3">
           <h2 className={`panel-title ${isActive ? 'panel-title-self' : 'panel-title-enemy'}`}>
-            {isActive ? 'Votre tour' : `Adversaire — ${PHASE_TITLE[phase] ?? ''}`}
+            {isActive
+              ? phase === 'REROLL'
+                ? 'Votre tour — 1re manipulation'
+                : 'Votre tour — 2e manipulation'
+              : `Adversaire — ${PHASE_TITLE[phase] ?? ''}`}
           </h2>
 
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-2.5">
+          <div
+            className="flex flex-1 flex-wrap items-center justify-center gap-2.5"
+            onDragOver={(event) => {
+              if (isActive) event.preventDefault();
+            }}
+            onDrop={(event) => {
+              // Ramener un dé de la réserve dans la rangée.
+              event.preventDefault();
+              const id = event.dataTransfer.getData('text/plain');
+              const die = player.dice.find((candidate) => candidate.id === id);
+              if (die && canUnreserve(state, playerId, die)) {
+                dispatch({ type: 'UNRESERVE_DIE', dieId: id });
+              }
+            }}
+          >
             {pool.length === 0 ? (
               <p className="py-6 text-[0.7rem] uppercase tracking-[0.18em] text-[var(--muted)]">
                 Dés non lancés
@@ -199,6 +217,7 @@ export default function PlayerStrip({
                   onTagClick={
                     inReroll && canReroll(die) ? () => onTagClick(die.id) : undefined
                   }
+                  draggable={isActive && die.status === 'available'}
                 />
               ))
             )}

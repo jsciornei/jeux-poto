@@ -3,8 +3,9 @@
  * Lancer avec `npm test` (compile game/*.ts puis exécute ce fichier).
  */
 const { reduce, createInitialState } = require('../.test-build/engine.js');
-const { getOffers, canFreeReroll, getPotential, getUnusedCapacity, freeReserveSlots, canReserve } = require('../.test-build/actions.js');
+const { getOffers, canFreeReroll, getPotential, getUnusedCapacity, freeReserveSlots, canReserve, canUnreserve } = require('../.test-build/actions.js');
 const { findCombo, COMBOS } = require('../.test-build/combos.js');
+const { poolDice } = require('../.test-build/actions.js');
 const { computeResolution, projectResolution } = require('../.test-build/engine.js');
 const { canReroll, arcaneTargets, isArcaneTarget } = require('../.test-build/dice.js');
 
@@ -774,6 +775,170 @@ section('24. Relance en deux temps');
   none = reduce(none, { type: 'APPLY_REROLL' });
   check('aucun dé marqué : pas d’animation', none.turn.rerollAnimating, false);
   check('relance conservée', none.players.P1.rerollsLeft, 1);
+}
+
+section('25. Combos dès la 1re manipulation');
+{
+  // Un combo doit pouvoir être préparé AVANT la relance générale (03).
+  let st = startAtReroll('BERSERKER', 'GUARDIAN', ['SKULL', 'SWORD', 'FLAME', 'FLAME', 'FLAME']);
+  st = select(st, 'P1', [0, 1]);
+  check('placer les 2 dés pose le combo', st.players.P1.combos.map((c) => c.name), ['Sacrifice sanglant']);
+  check('sélection rendue', st.turn.selectedDiceIds, []);
+  check('les deux dés sont consommés',
+    [st.players.P1.dice[0].status, st.players.P1.dice[1].status], ['consumed', 'consumed']);
+  check('ils ne sont plus relançables', canReroll(st.players.P1.dice[0]), false);
+  check('ni resélectionnables',
+    reduce(st, { type: 'TOGGLE_SELECT', dieId: st.players.P1.dice[0].id }).turn.selectedDiceIds, []);
+
+  // Les capacités, elles, restent réservées à la 2e manipulation
+  const necro = select(
+    startAtReroll('NECROMANCER', 'BERSERKER', ['SKULL', 'SWORD', 'SWORD', 'SWORD', 'SWORD']),
+    'P1', [0],
+  );
+  check('pas d’exil avant la relance', offerIds(necro, 'P1'), []);
+  const arc = select(
+    startAtReroll('ARCANIST', 'BERSERKER', ['FOCUS', 'SWORD', 'SWORD', 'SWORD', 'SWORD']),
+    'P1', [0],
+  );
+  check('pas d’illusion avant la relance', offerIds(arc, 'P1'), []);
+  const thief = select(
+    startAtReroll('THIEF', 'BERSERKER', ['LOCK', 'SWORD', 'SWORD', 'SWORD', 'SWORD']),
+    'P1', [0],
+  );
+  check('pas de crochetage avant la relance', offerIds(thief, 'P1'), []);
+
+  // …et fonctionnent toutes en 2e manipulation
+  check('exil en 2e manipulation',
+    offerIds(select(startAt('NECROMANCER', 'BERSERKER', ['SKULL', 'SWORD', 'SWORD', 'SWORD', 'SWORD'], F), 'P1', [0]), 'P1'),
+    ['NECRO_EXILE:0/0']);
+  check('illusion en 2e manipulation',
+    offerIds(select(startAt('ARCANIST', 'BERSERKER', ['FOCUS', 'SWORD', 'SWORD', 'SWORD', 'SWORD'], F), 'P1', [0]), 'P1'),
+    ['ILLUSION:0/0']);
+  check('crochetage en 2e manipulation',
+    offerIds(select(startAt('THIEF', 'BERSERKER', ['LOCK', 'SWORD', 'SWORD', 'SWORD', 'SWORD'], F), 'P1', [0]), 'P1'),
+    ['LOCK_PICK:0/0']);
+
+  // Le Voleur échange son 🔒 contre un dé ACTIF de l'adversaire, jamais un 🔒
+  let th = startAt('THIEF', 'BERSERKER', ['LOCK', 'LOCK', 'SWORD', 'SWORD', 'SWORD'],
+    ['LOCK', 'SWORD', 'SWORD', 'SWORD', 'SWORD']);
+  th = select(th, 'P1', [0]);
+  th = reduce(th, { type: 'BEGIN_ACTION', actionId: 'LOCK_PICK' });
+  const refused = reduce(th, { type: 'PICK_TARGET', dieId: th.players.P2.dice[0].id });
+  check('un 🔒 adverse n’est pas volable', refused.players.P1.dice[0].face, 'LOCK');
+  const done = reduce(th, { type: 'PICK_TARGET', dieId: th.players.P2.dice[1].id });
+  check('un ⚔️ adverse l’est', done.players.P1.dice[0].face, 'SWORD');
+  check('l’adversaire hérite du 🔒', done.players.P2.dice[1].face, 'LOCK');
+}
+
+section('26. Les dés d’un combo quittent la rangée jusqu’à la résolution');
+{
+  let st = startAtReroll('BERSERKER', 'GUARDIAN', ['SKULL', 'SHIELD', 'SWORD', 'FLAME', 'FOCUS']);
+  check('5 dés dans la rangée au départ', poolDice(st, 'P1').length, 5);
+
+  st = select(st, 'P1', [0, 1]);
+  st = reduce(st, { type: 'BEGIN_ACTION', actionId: 'COMBO' });
+  check('il ne reste que 3 dés dans la rangée', poolDice(st, 'P1').length, 3);
+  check('et 3 dés relançables', st.players.P1.dice.filter(canReroll).length, 3);
+  check('les 2 dés du combo sont ailleurs',
+    poolDice(st, 'P1').map((d) => d.face).sort(), ['FLAME', 'FOCUS', 'SWORD']);
+
+  // Ils y restent après la relance et pendant la 2e manipulation
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('toujours 3 dés en 2e manipulation', poolDice(st, 'P1').length, 3);
+  check('le combo tient toujours', st.players.P1.combos.length, 1);
+
+  // Aucun effet appliqué avant la résolution
+  check('défense encore nulle avant résolution', st.players.P1.defense, 0);
+  check('PV intacts avant résolution', st.players.P1.hp, 20);
+
+  st = reduce(st, { type: 'END_TURN' });
+  st = reduce(st, { type: 'END_TURN' });
+  check('la défense du combo arrive à la résolution', st.lastResolution.P1.defense, 3);
+  check('son coût aussi', st.players.P1.hp, 19);
+
+  // La manche suivante rend les dés
+  st = reduce(st, { type: 'NEXT_ROUND' });
+  st = reduce(st, { type: 'ROLL_ROUND' });
+  check('les 5 dés reviennent', poolDice(st, 'P1').length, 5);
+  check('plus aucun combo en cours', st.players.P1.combos.length, 0);
+
+  // Un combo annulé rend ses dés à la rangée
+  let back = startAtReroll('BERSERKER', 'GUARDIAN', ['SKULL', 'SHIELD', 'SWORD', 'FLAME', 'FOCUS']);
+  back = select(back, 'P1', [0, 1]);
+  back = reduce(back, { type: 'BEGIN_ACTION', actionId: 'COMBO' });
+  back = reduce(back, { type: 'CANCEL_COMBO', comboId: back.players.P1.combos[0].id });
+  check('les dés reviennent après annulation', poolDice(back, 'P1').length, 5);
+  check('et redeviennent relançables', back.players.P1.dice.filter(canReroll).length, 5);
+}
+
+section('27. Les cases combo tiennent d’un joueur à l’autre');
+{
+  // J1 pose un combo en 1re manipulation
+  let st = startAtReroll('BERSERKER', 'GUARDIAN', ['SKULL', 'SHIELD', 'SWORD', 'FLAME', 'FOCUS']);
+  st = select(st, 'P1', [0, 1]);
+  check('combo posé sans validation', st.players.P1.combos.map((c) => c.name), ['Armure maudite']);
+  check('rangée réduite à 3 dés', poolDice(st, 'P1').length, 3);
+
+  // La main passe à J2 puis revient : les cases sont intactes
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('après passage à J2, le combo de J1 tient', st.players.P1.combos.length, 1);
+  check('sa rangée reste à 3', poolDice(st, 'P1').length, 3);
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('en 2e manipulation aussi', st.players.P1.combos.length, 1);
+  check('rangée toujours à 3', poolDice(st, 'P1').length, 3);
+
+  // J2 pose le sien, chacun garde le sien
+  setFaces(st, 'P2', ['SWORD', 'SHIELD', 'SWORD', 'SWORD', 'SWORD']);
+  st = reduce(st, { type: 'END_TURN' });
+  st = select(st, 'P2', [0, 1]);
+  check('J2 pose Parade-Riposte', st.players.P2.combos.map((c) => c.name), ['Parade-Riposte']);
+  check('celui de J1 est intact', st.players.P1.combos.map((c) => c.name), ['Armure maudite']);
+  check('les deux rangées sont à 3', [poolDice(st, 'P1').length, poolDice(st, 'P2').length], [3, 3]);
+
+  // Les deux se résolvent au même moment
+  st = reduce(st, { type: 'END_TURN' });
+  check('défense de J1 à la résolution', st.lastResolution.P1.defense, 3);
+  check('défense de J2 à la résolution', st.lastResolution.P2.defense, 1);
+
+  // Un combo à cible ne se pose pas tout seul : il attend sa cible
+  let tr = startAt('GUARDIAN', 'BERSERKER', ['FLAME', 'FOCUS', 'SKULL', 'LOCK', 'LOCK'], L);
+  tr = select(tr, 'P1', [0, 1]);
+  check('Transmutation attend une cible', tr.players.P1.combos.length, 0);
+  check('elle reste proposée', offerIds(tr, 'P1'), ['COMBO:0/0']);
+  tr = reduce(tr, { type: 'BEGIN_ACTION', actionId: 'COMBO' });
+  tr = reduce(tr, { type: 'PICK_TARGET', dieId: tr.players.P1.dice[2].id });
+  check('posée une fois la cible choisie', tr.players.P1.combos.length, 1);
+}
+
+section('28. La réserve reste manipulable pendant les deux manipulations');
+{
+  for (const [label, build] of [
+    ['1re manipulation', () => startAtReroll('BERSERKER', 'GUARDIAN', ['SWORD', 'SHIELD', 'FLAME', 'SKULL', 'LOCK'])],
+    ['2e manipulation', () => startAt('BERSERKER', 'GUARDIAN', ['SWORD', 'SHIELD', 'FLAME', 'SKULL', 'LOCK'], F)],
+  ]) {
+    let st = build();
+    check(`${label} — mise en réserve possible`, canReserve(st, 'P1', st.players.P1.dice[0]), true);
+    st = reduce(st, { type: 'RESERVE_DIE', dieId: st.players.P1.dice[0].id });
+    check(`${label} — dé réservé`, st.players.P1.dice[0].status, 'reserved');
+    check(`${label} — place consommée`, freeReserveSlots(st, 'P1'), 2);
+    check(`${label} — sortie possible`, canUnreserve(st, 'P1', st.players.P1.dice[0]), true);
+    st = reduce(st, { type: 'UNRESERVE_DIE', dieId: st.players.P1.dice[0].id });
+    check(`${label} — dé rendu au pool`, st.players.P1.dice[0].status, 'available');
+    check(`${label} — place rendue`, freeReserveSlots(st, 'P1'), 3);
+  }
+
+  // Un 💀 exilé ne sort jamais, quelle que soit la phase
+  let ex = startAt('NECROMANCER', 'BERSERKER', ['SKULL', 'SWORD', 'SWORD', 'SWORD', 'SWORD'],
+    ['SWORD', 'SWORD', 'SWORD', 'SWORD', 'SWORD']);
+  ex = select(ex, 'P1', [0]);
+  ex = reduce(ex, { type: 'BEGIN_ACTION', actionId: 'NECRO_EXILE' });
+  ex = reduce(ex, { type: 'END_TURN' }); // c'est au tour de la victime
+  const exiled = ex.players.P2.dice.find((d) => d.exiled);
+  check('un 💀 exilé n’est pas libérable', canUnreserve(ex, 'P2', exiled), false);
+  check('la commande est refusée',
+    reduce(ex, { type: 'UNRESERVE_DIE', dieId: exiled.id }).players.P2.dice.find((d) => d.exiled).status,
+    'reserved');
 }
 
 console.log(`\n${passed} réussis, ${failed} échoués\n`);

@@ -51,7 +51,14 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 
 | Manque | Fichier | Note |
 |---|---|---|
-| **Deux phases de manipulation réellement séparées** | 03 | Simplification assumée : la phase de relance sert de première manipulation (combos + réserve uniquement), la phase d'action de seconde (tout). 4 passages de main au lieu de 6. |
+| **Deux phases de manipulation réellement séparées** | 03 | Simplification assumée : la phase de relance porte la 1re manipulation (combos + réserve uniquement), la phase d'action la 2e (capacités comprises). 4 passages de main au lieu de 6. L'interface nomme désormais les deux phases « 1re / 2e manipulation » pour lever l'ambiguïté. |
+
+## Découpage effectif des manipulations
+
+| Phase affichée | Autorisé | Fichier |
+|---|---|---|
+| **1re manipulation · relance** | réserver **et sortir de réserve**, préparer des combos, cocher les dés à relancer | 03 §2 et §3 |
+| **2e manipulation · actions** | réserver **et sortir de réserve**, combos, et **toutes les capacités** : ✨ relance / Illusion, 💀 Exil, 🔒 Crochetage | 03 §4 |
 
 ## ⚠️ Contradictions à trancher
 
@@ -67,6 +74,13 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
    `05` dit qu'un dé `locked` ne peut être « ni sélectionné, ni consommé ». Le
    Crochetage exige pourtant de sélectionner son propre 🔒. `05` prévoit l'exception
    (« sans rendre ce dé utilisable normalement »), le code la suit — à confirmer.
+
+## Écarts assumés avec les fichiers
+
+- `05` ne permet de **sortir un dé de la réserve** que pendant la première
+  manipulation. Sur consigne, la réserve reste manipulable dans les deux : on peut
+  y placer et en retirer un dé à tout moment de son tour. Un 💀 exilé fait
+  exception, il n'en sort jamais.
 
 ## Écarts assumés avec les consignes orales
 

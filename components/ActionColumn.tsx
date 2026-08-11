@@ -3,7 +3,7 @@
 import type { Dispatch } from 'react';
 import FaceGlyph from './FaceGlyph';
 import GlyphText from './GlyphText';
-import { arcaneTargets, getOffers, getSelectionHint, FACE_META } from '@/game';
+import { arcaneTargets, getCombo, getOffers, getSelectionHint, FACE_META } from '@/game';
 import type {
   ActionOffer,
   Command,
@@ -11,6 +11,7 @@ import type {
   DiceFace,
   GameState,
   PlayerId,
+  PreparedCombo,
 } from '@/game';
 
 /**
@@ -40,11 +41,24 @@ export default function ActionColumn({
   return (
     <div className="flex h-full flex-col gap-2">
       <h3 className={`panel-title ${isActive ? 'panel-title-self' : 'panel-title-enemy'}`}>
-        {isActive ? (phase === 'REROLL' ? 'Vos combos' : 'Vos actions') : 'Actions adverses'}
+        {isActive
+          ? phase === 'REROLL'
+            ? 'Combos · 1re manip.'
+            : 'Actions · 2e manip.'
+          : 'Actions adverses'}
       </h3>
 
-      {player.committed.length > 0 ? (
+      {player.combos.length > 0 || player.committed.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
+          {/* Les combos restent affichés, nom et effet, jusqu'à la résolution. */}
+          {player.combos.map((prepared) => (
+            <ComboRow
+              key={prepared.id}
+              prepared={prepared}
+              canCancel={canAct && !pendingAction && getCombo(prepared.comboId)?.target === 'none'}
+              onCancel={() => dispatch({ type: 'CANCEL_COMBO', comboId: prepared.id })}
+            />
+          ))}
           {player.committed.map((entry) => (
             <CommittedRow
               key={entry.id}
@@ -109,6 +123,42 @@ function valueClass(entry: { damage: number; defense: number }): string {
   if (entry.damage > 0) return 'action-value-damage';
   if (entry.defense > 0) return 'action-value-defense';
   return 'action-value-magic';
+}
+
+/** Un combo posé : nom, effet complet, jusqu'à la résolution. */
+function ComboRow({
+  prepared,
+  canCancel,
+  onCancel,
+}: {
+  prepared: PreparedCombo;
+  canCancel: boolean;
+  onCancel: () => void;
+}) {
+  return (
+    <li className="action-row action-row-combo">
+      <span className="flex shrink-0 items-center gap-0.5">
+        {prepared.faces.map((face, index) => (
+          <FaceGlyph key={`${face}-${index}`} face={face} className="h-4 w-4" />
+        ))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-[#d8bcf0]">{prepared.name}</span>
+        <span className="offer-detail text-[var(--muted)]">{prepared.detail}</span>
+      </span>
+      {canCancel ? (
+        <button
+          type="button"
+          className="action-remove"
+          onClick={onCancel}
+          title="Reprendre les deux dés"
+          aria-label={`Annuler ${prepared.name}`}
+        >
+          ✕
+        </button>
+      ) : null}
+    </li>
+  );
 }
 
 function CommittedRow({

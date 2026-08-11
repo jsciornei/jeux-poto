@@ -21,6 +21,10 @@ interface DieProps {
   onClick?: () => void;
   /** Clic sur la pastille GARDER/RELANCER, indépendant du clic sur le dé. */
   onTagClick?: () => void;
+  /** Le dé peut être glissé vers une case combo ou la réserve. */
+  draggable?: boolean;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
 }
 
 const TAG_LABEL: Record<DieTag, string> = {
@@ -45,6 +49,9 @@ export default function Die({
   tag,
   onClick,
   onTagClick,
+  draggable,
+  onDragStart,
+  onDragEnd,
 }: DieProps) {
   const [display, setDisplay] = useState<DiceFace>(die.face);
   const [rolling, setRolling] = useState(false);
@@ -94,6 +101,13 @@ export default function Die({
       <button
         type="button"
         className={classes}
+        draggable={draggable}
+        onDragStart={(event) => {
+          event.dataTransfer.setData('text/plain', die.id);
+          event.dataTransfer.effectAllowed = 'move';
+          onDragStart?.();
+        }}
+        onDragEnd={() => onDragEnd?.()}
         style={{ '--roll-duration': `${GAME_CONFIG.ROLL_ANIMATION_MS}ms` } as React.CSSProperties}
         onClick={interactive ? onClick : undefined}
         disabled={!interactive}

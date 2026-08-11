@@ -1,5 +1,6 @@
 import {
   canFreeReroll,
+  getSelectedDice,
   canReserve,
   canUnreserve,
   freeReserveSlots,
@@ -8,7 +9,7 @@ import {
   opponentOf,
   usableDice,
 } from './actions';
-import { getCombo } from './combos';
+import { findCombo, getCombo } from './combos';
 import { CLASSES, getClass } from './classes';
 import { GAME_CONFIG } from './config';
 import {
@@ -368,6 +369,18 @@ function toggleSelect(state: GameState, dieId: string): GameState {
   const index = selected.indexOf(dieId);
   if (index >= 0) selected.splice(index, 1);
   else selected.push(dieId);
+
+  // Deux dés qui forment un combo se posent aussitôt dans les cases : les y
+  // placer, c'est les engager. Ils y restent jusqu'à la résolution.
+  // Les combos à cible (Corruption, Transmutation) attendent leur cible.
+  const pair = getSelectedDice(draft, active);
+  if (pair.length === 2 && pair.every(isUsable)) {
+    const combo = findCombo(pair[0].face, pair[1].face);
+    if (combo && combo.target === 'none') {
+      const offer = getOffers(draft, active).find((candidate) => candidate.id === 'COMBO');
+      if (offer) return applyOffer(draft, active, offer, null, null);
+    }
+  }
   return draft;
 }
 
@@ -400,7 +413,10 @@ function freeReroll(state: GameState, dieId: string): GameState {
 }
 
 function beginAction(state: GameState, actionId: ActionId): GameState {
-  if (state.turn.phase !== 'ACTION' || state.turn.pendingAction) return state;
+  const { phase, pendingAction } = state.turn;
+  // Les combos se préparent dès la 1re manipulation ; `getOffers` s'y limite
+  // déjà aux combos, donc rien d'autre ne peut passer par cette porte.
+  if ((phase !== 'ACTION' && phase !== 'REROLL') || pendingAction) return state;
   const active = state.turn.activePlayer;
   const offer = getOffers(state, active).find((candidate) => candidate.id === actionId);
   if (!offer) return state;
