@@ -1,0 +1,162 @@
+'use client';
+
+import type { Dispatch } from 'react';
+import CombatLog from './CombatLog';
+import GlyphText from './GlyphText';
+import PlayerStrip from './PlayerStrip';
+import QuickRules from './QuickRules';
+import ResolutionBar from './ResolutionBar';
+import { canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
+import type { Command, Die, GameState, PlayerId } from '@/game';
+
+const PHASE_LABEL: Record<string, string> = {
+  ROLL: 'Lancer',
+  REROLL: 'Relance',
+  ACTION: 'Actions',
+  RESOLUTION: 'Résolution',
+  GAME_OVER: 'Terminé',
+};
+
+export default function Board({
+  state,
+  dispatch,
+  onQuit,
+}: {
+  state: GameState;
+  dispatch: Dispatch<Command>;
+  onQuit: () => void;
+}) {
+  const { phase, activePlayer, selectedDiceIds, pendingAction } = state.turn;
+  const selected = new Set(selectedDiceIds);
+  const opponent = opponentOf(activePlayer);
+
+  const targetOwner: PlayerId | null = pendingAction
+    ? pendingAction.targetScope === 'ownDie'
+      ? activePlayer
+      : opponent
+    : null;
+
+  const isTargetable = (ownerId: PlayerId, die: Die): boolean => {
+    if (!pendingAction || !isLegalTarget(pendingAction.actionId, die)) return false;
+    if (ownerId !== targetOwner) return false;
+    // Les dés qui paient l'action ne peuvent pas être leur propre cible.
+    if (ownerId === activePlayer && pendingAction.diceIds.includes(die.id)) return false;
+    return true;
+  };
+
+  const isClickable = (ownerId: PlayerId, die: Die): boolean => {
+    if (state.turn.rerollAnimating) return false;
+    if (pendingAction) return isTargetable(ownerId, die);
+    if (ownerId !== activePlayer || die.status !== 'available') return false;
+    if (phase === 'REROLL') return canReroll(die);
+    return phase === 'ACTION';
+  };
+
+  /** Un ✨ se relance d'un clic ; les autres dés se sélectionnent. */
+  const isFreeReroll = (ownerId: PlayerId, die: Die): boolean =>
+    canFreeReroll(state, ownerId, die);
+
+  const handleDieClick = (ownerId: PlayerId, dieId: string): void => {
+    if (pendingAction) {
+      dispatch({ type: 'PICK_TARGET', dieId });
+      return;
+    }
+    if (ownerId !== activePlayer) return;
+    const die = state.players[ownerId].dice.find((candidate) => candidate.id === dieId);
+    if (!die) return;
+
+    // Le ✨ passe avant tout le reste : un clic = une relance gratuite,
+    // à n'importe quelle phase du tour.
+    if (isFreeReroll(ownerId, die)) {
+      dispatch({ type: 'FREE_REROLL', dieId });
+      return;
+    }
+    // Le corps du dé sert à composer (combo, réserve, capacité) dans les deux
+    // phases ; la pastille sous le dé gère la relance.
+    dispatch({ type: 'TOGGLE_SELECT', dieId });
+  };
+
+  const handleTagClick = (ownerId: PlayerId, dieId: string): void => {
+    if (pendingAction || ownerId !== activePlayer || phase !== 'REROLL') return;
+    dispatch({ type: 'TOGGLE_REROLL_MARK', dieId });
+  };
+
+  const strip = (id: PlayerId, isActive: boolean) => (
+    <PlayerStrip
+      state={state}
+      dispatch={dispatch}
+      playerId={id}
+      isActive={isActive}
+      isSelected={(die) => id === activePlayer && selected.has(die.id)}
+      isTargetable={(die) => isTargetable(id, die)}
+      isClickable={(die) => isClickable(id, die)}
+      isFreeReroll={(die) => isFreeReroll(id, die)}
+      onDieClick={(dieId) => handleDieClick(id, dieId)}
+      onTagClick={(dieId) => handleTagClick(id, dieId)}
+    />
+  );
+
+  const live = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-[1180px] flex-col justify-center gap-3 px-3 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="title-serif text-lg tracking-wide text-[var(--gold-light)]">
+            Duel de Dés
+          </h1>
+          <span className="text-[0.62rem] uppercase tracking-[0.2em] text-[var(--muted)]">
+            Manche {state.turn.round} · {PHASE_LABEL[phase]}
+            {live ? ` · ${state.players[activePlayer].name}` : ''}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <RulesDrawer state={state} />
+          <button type="button" className="btn btn-ghost" onClick={onQuit}>
+            Changer de classes
+          </button>
+        </div>
+      </header>
+
+      {/* Adversaire en haut, joueur actif en bas — la position suit le tour. */}
+      {strip(opponent, false)}
+      {strip(activePlayer, live)}
+
+      <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
+        <QuickRules />
+        <ResolutionBar state={state} dispatch={dispatch} />
+        <CombatLog log={state.log} />
+      </div>
+    </main>
+  );
+}
+
+function RulesDrawer({ state }: { state: GameState }) {
+  const profiles = (['P1', 'P2'] as const).map((id) => ({
+    id,
+    name: state.players[id].name,
+    profile: getClass(state.players[id].classId),
+  }));
+
+  return (
+    <details className="relative">
+      <summary className="btn btn-ghost cursor-pointer list-none">Capacités</summary>
+      <div className="frame absolute right-0 z-40 mt-2 w-[min(92vw,24rem)] p-4">
+        {profiles.map(({ id, name, profile }) => (
+          <div key={id} className="mb-3 last:mb-0">
+            <h3 className="panel-title mb-1.5">
+              {profile.name} · {name}
+            </h3>
+            <ul className="list-disc pl-4 text-[0.68rem] leading-snug text-[var(--muted)]">
+              {profile.rules.map((rule) => (
+                <li key={rule}>
+                  <GlyphText text={rule} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}

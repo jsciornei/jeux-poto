@@ -1,0 +1,59 @@
+# Phases de jeu
+
+## Mise en place
+
+- Duel fantasy local `1 contre 1`.
+- Chaque joueur choisit une classe, commence à `20 PV` et possède `5 dés` identiques.
+- Les faces sont `⚔️`, `🛡️`, `🔥`, `✨`, `💀` et `🔒`.
+
+## Tour
+
+Les deux joueurs préparent leurs décisions avant la résolution. L'interface peut les faire jouer successivement pour le prototype, mais aucun effet de combat ne doit être appliqué avant la validation des deux joueurs.
+
+### 1. Lancer
+
+Chaque joueur lance tous ses dés qui ne sont pas dans sa réserve. Au premier tour, cela représente donc `5 dés`.
+
+Un dé qui affiche `🔒` devient immédiatement `locked`, y compris au premier lancer.
+
+### 2. Première manipulation
+
+Avant la relance générale, le joueur organise son pool.
+
+- Il peut sortir un dé de sa réserve : il redevient `available` et pourra être utilisé dans un combo ou résolu ce tour.
+- Il peut **conserver** des dés : ils ne seront pas inclus dans la relance générale, mais participeront à la résolution s'ils ne sont ni consommés ni mis en réserve.
+- Il peut préparer des **combos** avec des paires de dés disponibles. Les dés concernés deviennent `consumed` jusqu'au tour suivant et ne produisent plus leur effet standard.
+- Il peut placer jusqu'à `3 dés` dans sa **réserve**. Un dé réservé est conservé pour le tour suivant, ne sera pas relancé et ne compte pas dans la résolution du tour en cours.
+
+### 3. Relance générale
+
+Chaque joueur dispose d'une seule relance partielle gratuite par tour.
+
+- Il choisit les dés éligibles qu'il souhaite relancer.
+- Les dés conservés et les dés déjà `consumed` ne sont pas relancés.
+- Un dé `locked` ou `reserved` ne peut jamais être relancé.
+- Tout `🔒` obtenu pendant cette relance devient immédiatement `locked`.
+
+### 4. Seconde manipulation
+
+Après la relance générale, le joueur peut de nouveau organiser son pool.
+
+- Il peut préparer des combos supplémentaires avec les dés disponibles.
+- Il peut placer des dés disponibles dans la réserve, dans la limite totale de `3` emplacements.
+- Il peut utiliser les capacités de manipulation disponibles :
+  - `✨` : relance ce dé lui-même pour toutes les classes sauf l'Arcaniste ;
+  - `✨` de l'Arcaniste : transforme ce même dé en `⚔️`, `🔥`, `💀` ou `🛡️` ;
+  - `💀` du Nécromancien : contamination d'un dé adverse disponible ;
+  - `🔒` du Voleur : Crochetage d'un dé adverse valide ;
+  - **Corruption du destin** : force l'adversaire à relancer un dé disponible ;
+  - **Transmutation** : transforme un autre dé disponible en `⚔️`.
+
+Une relance de `✨` ou de **Corruption du destin** qui produit `🔒` verrouille immédiatement le dé.
+
+Les dés restants, hors réserve, ne sont pas abandonnés : leurs effets standards seront calculés automatiquement lors de la résolution.
+
+### 5. Validation puis résolution
+
+Quand les deux joueurs ont validé, appliquer l'ordre défini dans `01-regles-de-resolution.md`.
+
+La défense temporaire disparaît. Les dés `consumed` et `locked` reviennent dans le pool de lancer au tour suivant ; les dés `reserved` conservent leur face et restent en réserve.
