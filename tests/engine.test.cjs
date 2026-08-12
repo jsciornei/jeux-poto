@@ -821,6 +821,24 @@ section('25. Combos et Crochetage dès la 1re manipulation');
   check('ni resélectionnables',
     reduce(st, { type: 'TOGGLE_SELECT', dieId: st.players.P1.dice[0].id }).turn.selectedDiceIds, []);
 
+  // Un combo avec ✨ qui demande une cible doit rester visible et annulable,
+  // sans verrouiller définitivement la zone Combo.
+  let targetCombo = startAtReroll('GUARDIAN', 'BERSERKER', ['FLAME', 'FOCUS', 'SKULL', 'LOCK', 'LOCK']);
+  targetCombo = addToCombo(targetCombo, 'P1', [0, 1]);
+  check('combo ✨ à cible : choix en attente', targetCombo.turn.pendingAction?.actionId, 'COMBO');
+  check('combo ✨ à cible : dés conservés dans la zone', targetCombo.turn.comboDiceIds,
+    [targetCombo.players.P1.dice[0].id, targetCombo.players.P1.dice[1].id]);
+  targetCombo = reduce(targetCombo, { type: 'PICK_TARGET', dieId: targetCombo.players.P1.dice[2].id });
+  check('combo ✨ à cible : posé après le choix', targetCombo.players.P1.combos.map((c) => c.name), ['Transmutation']);
+
+  let cancelledTargetCombo = startAtReroll('GUARDIAN', 'BERSERKER', ['FLAME', 'FOCUS', 'SKULL', 'LOCK', 'LOCK']);
+  cancelledTargetCombo = addToCombo(cancelledTargetCombo, 'P1', [0, 1]);
+  cancelledTargetCombo = reduce(cancelledTargetCombo, { type: 'CANCEL_ACTION' });
+  check('annulation du combo ✨ : zone libérée', cancelledTargetCombo.turn.comboDiceIds, []);
+  check('annulation du combo ✨ : dés désélectionnés', cancelledTargetCombo.turn.selectedDiceIds, []);
+  cancelledTargetCombo = addToCombo(cancelledTargetCombo, 'P1', [0, 1]);
+  check('annulation du combo ✨ : nouveau combo possible', cancelledTargetCombo.turn.pendingAction?.actionId, 'COMBO');
+
   // Crochetage, Exil et Illusion sont disponibles dès le jet commun.
   const necro = select(
     startAtReroll('NECROMANCER', 'BERSERKER', ['SKULL', 'SWORD', 'SWORD', 'SWORD', 'SWORD']),

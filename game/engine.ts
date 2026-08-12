@@ -182,6 +182,12 @@ export function reduce(state: GameState, command: Command): GameState {
       if (!state.turn.pendingAction) return state;
       const draft = clone(state);
       draft.turn.pendingAction = null;
+      // Un combo qui attend encore sa cible n'est pas engagé : l'annulation
+      // rend donc la zone Combo et les dés immédiatement disponibles.
+      if (state.turn.pendingAction.actionId === 'COMBO') {
+        draft.turn.selectedDiceIds = [];
+        draft.turn.comboDiceIds = [];
+      }
       return draft;
     }
 
@@ -407,7 +413,14 @@ function addToCombo(state: GameState, dieId: string): GameState {
   const pair = getComboDice(draft, active);
   if (pair.length !== 2 || !findCombo(pair[0].face, pair[1].face)) return draft;
   draft.turn.selectedDiceIds = [...draft.turn.comboDiceIds];
-  draft.turn.comboDiceIds = [];
+  // Les combos qui demandent une cible restent visibles dans la zone Combo
+  // pendant ce choix. Les autres sont consommés immédiatement par applyOffer.
+  const offer = getOffers(draft, active).find((candidate) => candidate.id === 'COMBO');
+  if (!offer) {
+    draft.turn.selectedDiceIds = [];
+    draft.turn.comboDiceIds = [];
+    return draft;
+  }
   return beginAction(draft, 'COMBO');
 }
 

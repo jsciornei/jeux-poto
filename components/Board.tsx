@@ -5,7 +5,6 @@ import CombatLog from './CombatLog';
 import GlyphText from './GlyphText';
 import PlayerStrip from './PlayerStrip';
 import QuickRules from './QuickRules';
-import ResolutionBar from './ResolutionBar';
 import { canArcaneShift, canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
 import type { Command, Die, GameState, PlayerId } from '@/game';
 
@@ -115,8 +114,8 @@ export default function Board({
   const live = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1180px] flex-col justify-center gap-3 px-3 py-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="board-page">
+      <header className="board-header">
         <div className="flex items-baseline gap-3">
           <h1 className="title-serif text-lg tracking-wide text-[var(--gold-light)]">
             Duel de Dés
@@ -134,14 +133,22 @@ export default function Board({
         </div>
       </header>
 
-      {/* Adversaire en haut, joueur actif en bas — la position suit le tour. */}
-      {strip(opponent, false)}
-      {strip(activePlayer, live)}
+      <div className="battle-layout">
+        <section className="battlefield" aria-label="Plateau de duel">
+          {/* Adversaire en haut, joueur actif en bas — la position suit le tour. */}
+          {strip(opponent, false)}
 
-      <div className="grid gap-3 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
-        <QuickRules />
-        <ResolutionBar state={state} dispatch={dispatch} />
-        <CombatLog log={state.log} />
+          <section className="battlefield-arena" aria-label="Aire de résolution">
+            <div className="arena-mark" aria-hidden="true">✦</div>
+          </section>
+
+          {strip(activePlayer, live)}
+        </section>
+
+        <aside className="battle-sidebar" aria-label="Journal et règles">
+          <CombatLog log={state.log} />
+          <QuickRules />
+        </aside>
       </div>
     </main>
   );

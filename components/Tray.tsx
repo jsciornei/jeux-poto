@@ -86,7 +86,7 @@ export default function Tray({
   return (
     <div className="tray">
       {/* ---- Combos ---- */}
-      <div className="tray-zone">
+      <div className="tray-zone tray-zone-combo">
         <span className="tray-label">Combo</span>
 
         {player.combos.map((prepared) => (
@@ -129,7 +129,7 @@ export default function Tray({
 
       {/* ---- Réserve ---- */}
       <div
-        className={`tray-zone ml-auto ${canReceiveExile ? 'tray-zone-exile-target' : ''}`}
+        className={`tray-zone tray-zone-reserve ${canReceiveExile ? 'tray-zone-exile-target' : ''}`}
         onDragOver={allow(canReceiveExile ? 'exile' : 'reserve')}
         onDragLeave={() => setOver(null)}
         onDrop={dropOnReserve}
@@ -171,6 +171,22 @@ export default function Tray({
           <span className="tray-hint tray-hint-exile">glissez un 💀 pour l’exiler</span>
         ) : null}
       </div>
+
+      {isActive && pendingAction?.actionId === 'COMBO' ? (
+        <div className="tray-pending" role="status">
+          <span>
+            <strong>{pendingAction.label}</strong> — cliquez un dé{' '}
+            {pendingAction.targetScope === 'ownDie' ? 'à vous' : 'adverse'} surligné.
+          </span>
+          <button
+            type="button"
+            className="tray-pending-cancel"
+            onClick={() => dispatch({ type: 'CANCEL_ACTION' })}
+          >
+            Annuler le combo
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -2,11 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react';
 import FaceGlyph from './FaceGlyph';
-import type { CharacterClass } from '@/game';
+import type { CharacterClass, ClassId } from '@/game';
+
+const PORTRAIT_PATHS: Record<ClassId, string> = {
+  BERSERKER: '/portraits/berserker.webp',
+  GUARDIAN: '/portraits/gardien.webp',
+  PYROMANCER: '/portraits/Pyromancien.webp',
+  ARCANIST: '/portraits/arcanist.webp',
+  NECROMANCER: '/portraits/necromancien.webp',
+  THIEF: '/portraits/voleur.webp',
+};
 
 /**
- * Portrait de classe. Cherche `public/portraits/<slug>.png` ; tant que le
- * fichier n'existe pas, retombe sur un cartouche avec le sigle d'affinité.
+ * Portrait de classe. Les fichiers de `public/portraits` portent des noms
+ * historiques ; le mapping ci-dessus les rend indépendants du slug métier.
+ * Tant que le fichier n'existe pas, retombe sur un cartouche avec le sigle d'affinité.
  * Le conteneur impose la taille et le ratio, l'image se recadre dedans.
  */
 export default function Portrait({
@@ -38,7 +48,7 @@ export default function Portrait({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={ref}
-      src={`/portraits/${profile.slug}.png`}
+      src={PORTRAIT_PATHS[profile.id]}
       alt={profile.name}
       className={`portrait ${className}`}
       onError={() => setFailed(true)}
