@@ -29,6 +29,7 @@ Un dé hors combo et hors réserve n'est jamais « inutilisé » : il applique a
 - Une « attaque » est une attaque normale avec une valeur d'attaque strictement positive, avant absorption par la défense.
 - « A réellement subi une attaque » signifie que l'adversaire a produit une attaque normale, même si la défense a réduit les dégâts à `0`.
 - Les dégâts directs sont ajoutés après les dégâts normaux et ne sont jamais réduits par la défense.
+- Un joueur **Invulnérable** ne subit aucun dégât direct ou conditionnel ce tour.
 - Un dé inclus dans un combo n'applique jamais son effet standard en plus du combo.
 
 ## Exemple

@@ -15,6 +15,8 @@ interface DieProps {
   clickable?: boolean;
   /** ✨ pendant la phase d'action : un clic le relance gratuitement. */
   free?: boolean;
+  /** Le dé vient d'apparaître lors du lancer commun. */
+  initialRollAnimating?: boolean;
   badge?: string;
   /** Pastille GARDER / RELANCER affichée sous le dé pendant la relance. */
   tag?: DieTag;
@@ -52,6 +54,7 @@ export default function Die({
   targetable,
   clickable,
   free,
+  initialRollAnimating = false,
   badge,
   tag,
   onClick,
@@ -68,13 +71,18 @@ export default function Die({
   const [display, setDisplay] = useState<DiceFace>(die.face);
   const [rolling, setRolling] = useState(false);
   const previousNonce = useRef(die.rollNonce);
+  const initialRollPlayed = useRef(false);
 
   useEffect(() => {
-    if (die.rollNonce === previousNonce.current) {
+    const nonceChanged = die.rollNonce !== previousNonce.current;
+    const shouldPlayInitialRoll = initialRollAnimating && !initialRollPlayed.current;
+    if (!nonceChanged && !shouldPlayInitialRoll) {
       setDisplay(die.face);
+      setRolling(false);
       return;
     }
     previousNonce.current = die.rollNonce;
+    if (shouldPlayInitialRoll) initialRollPlayed.current = true;
     setRolling(true);
 
     const interval = window.setInterval(() => {
@@ -90,7 +98,7 @@ export default function Die({
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
-  }, [die.rollNonce, die.face]);
+  }, [die.rollNonce, die.face, initialRollAnimating]);
 
   const classes = [
     'die',

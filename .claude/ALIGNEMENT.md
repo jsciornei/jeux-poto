@@ -1,6 +1,6 @@
 # État d'alignement avec les règles
 
-Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
+Comparaison du code actuel avec les six fichiers de règles de ce dossier.
 À remettre à jour à chaque modification du jeu.
 
 ## ✅ Conforme
@@ -46,14 +46,11 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 | Illusion de l'Arcaniste : ⚔️ 🔥 💀 🛡️, jamais 🔒, aux deux manipulations | 02 · 03 | tests 8 · 25 |
 | Ordre strict de résolution (soins → défense → attaque → directs → conditionnels) | 01 | tests 15 · 23 |
 | Lancer partiel : seuls les dés hors réserve sont relancés | 03 | tests 22 |
-| J1 ouvre les manches impaires, J2 les paires ; lancer automatique après 10 s, puis 30 s par manipulation | 03 | tests 29–30 |
+| J1 ouvre les manches impaires, J2 les paires ; lancer automatique après 15 s, puis 30 s par manipulation | 03 | tests 29–30 |
+| Cycle effectif : lancer, deux premières manipulations, deux secondes manipulations, résolution | 03 | `engine.ts` · tests 29–30 |
+| Clic = sélection de relance ; combo = glisser-déposer uniquement ; validation dynamique de la relance | 03 · 06 | `Board.tsx` · `PlayerStrip.tsx` |
+| Parcours local/en ligne, salon privé, lien d'invitation, camp local fixe, annonces et compteurs | 06 | `Game.tsx` · `OnlineGame.tsx` · `Board.tsx` |
 | Salon en ligne : serveur autoritaire, camp local fixe en bas, commandes vérifiées par siège | 03 · 05 | `online.ts` · tests réseau |
-
-## ❌ Manquant
-
-| Manque | Fichier | Note |
-|---|---|---|
-| **Deux phases de manipulation réellement séparées** | 03 | Simplification assumée : la phase de relance porte la 1re manipulation (combos, réserve et Crochetage), la phase d'action la 2e (autres capacités comprises). 4 passages de main au lieu de 6. L'interface nomme désormais les deux phases « 1re / 2e manipulation » pour lever l'ambiguïté. |
 
 ## Découpage effectif des manipulations
 
@@ -62,27 +59,19 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 | **1re manipulation · relance** | réserver **et sortir de réserve**, préparer des combos, utiliser le 🔒 pour un Crochetage, exiler un 💀 dans la réserve adverse, transformer un ✨ avec Illusion, cocher les dés à relancer | 03 §2 et §3 |
 | **2e manipulation · actions** | réserver **et sortir de réserve**, combos et toutes les capacités de manipulation | 03 §4 |
 
-## ⚠️ Contradictions à trancher
+## Décisions déjà tranchées
 
-1. ~~**Nécromancien — contamination ou exil ?**~~ **Tranché** : c'est l'**exil**.
+1. **Nécromancien — contamination ou exil** : c'est l'**exil**.
    La contamination est supprimée. Le 💀 part définitivement dans la réserve
    adverse, y bloque une place et inflige 1 PV par tour.
 
-2. ~~**Transmutation — combo ou capacité de classe ?**~~ **Tranché** : la
+2. **Transmutation — combo ou capacité de classe** : la
    **Transmutation** est le combo `🔥 + ✨`, ouvert à toutes les classes. La
    capacité de l'Arcaniste s'appelle désormais **Illusion**.
 
-3. **`🔒` verrouillé mais consommable ?**
-   `05` dit qu'un dé `locked` ne peut être « ni sélectionné, ni consommé ». Le
-   Crochetage exige pourtant de sélectionner son propre 🔒. `05` prévoit l'exception
-   (« sans rendre ce dé utilisable normalement »), le code la suit — à confirmer.
-
-## Écarts assumés avec les fichiers
-
-- `05` ne permet de **sortir un dé de la réserve** que pendant la première
-  manipulation. Sur consigne, la réserve reste manipulable dans les deux : on peut
-  y placer et en retirer un dé à tout moment de son tour. Un 💀 exilé fait
-  exception, il n'en sort jamais.
+3. **`🔒` du Voleur** : il reste verrouillé pour les actions ordinaires ; son
+   propriétaire peut seulement l'employer comme source du Crochetage, conformément
+   à l'exception écrite dans `05`.
 
 ## Écarts assumés avec les consignes orales
 

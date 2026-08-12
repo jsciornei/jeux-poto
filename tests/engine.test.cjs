@@ -1041,10 +1041,10 @@ section('30. Priorité alternée et lancer chronométré');
   check('manche 1 : J1 ouvre le lancer', st.turn.activePlayer, 'P1');
 
   const automaticRoll = reduce(st, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ROLL', playerId: 'P1' });
-  check('10 s : le lancer passe automatiquement en relance', automaticRoll.turn.phase, 'REROLL');
-  check('10 s : J1 commence la première manipulation', automaticRoll.turn.activePlayer, 'P1');
-  check('10 s : les dés ont été lancés', automaticRoll.players.P1.dice.every((die) => die.rollNonce > 0), true);
-  check('10 s : le journal indique le lancer automatique', automaticRoll.log.at(-2)?.text, 'Temps écoulé : lancer automatique.');
+  check('15 s : le lancer passe automatiquement en relance', automaticRoll.turn.phase, 'REROLL');
+  check('15 s : J1 commence la première manipulation', automaticRoll.turn.activePlayer, 'P1');
+  check('15 s : les dés ont été lancés', automaticRoll.players.P1.dice.every((die) => die.rollNonce > 0), true);
+  check('15 s : le journal indique le lancer automatique', automaticRoll.log.at(-2)?.text, 'Temps écoulé : lancer automatique.');
 
   st = reduce(st, { type: 'ROLL_ROUND' });
   setFaces(st, 'P1', L);

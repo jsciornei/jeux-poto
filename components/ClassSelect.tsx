@@ -19,8 +19,8 @@ export default function ClassSelect({
   const [p2, setP2] = useState<ClassId>('BERSERKER');
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center gap-3 px-4 py-5">
-      <header className="text-center">
+    <main className="offline-class-select">
+      <header className="offline-class-header text-center">
         {onBack ? (
           <button type="button" className="btn btn-ghost mb-3" onClick={onBack}>
             ← Mode de jeu
@@ -46,7 +46,7 @@ export default function ClassSelect({
         </p>
       </header>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div className="offline-class-grid">
         {CLASS_ORDER.map((id) => {
           const profile = CLASSES[id];
           const takenBy = [p1 === id ? 'J1' : null, p2 === id ? 'J2' : null].filter(Boolean);
@@ -96,7 +96,7 @@ export default function ClassSelect({
       </div>
 
       {/* Récapitulatif du duel choisi : les règles des deux classes retenues */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="offline-class-summary">
         {([p1, p2] as ClassId[]).map((id, index) => {
           const profile = CLASSES[id];
           return (
@@ -116,7 +116,7 @@ export default function ClassSelect({
         })}
       </div>
 
-      <div className="flex justify-center">
+      <div className="offline-class-footer">
         <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(p1, p2)}>
           Commencer le duel local
         </button>

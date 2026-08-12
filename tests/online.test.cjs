@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { GAME_CONFIG } = require('../.test-build/config.js');
 
 const {
   OnlineMatchError,
@@ -24,7 +25,10 @@ let p1 = getOnlineSnapshot(host.matchId, host.token);
 assert.equal(p1.status, 'PLAYING');
 assert.equal(p1.state.turn.phase, 'ROLL');
 assert.equal(p1.state.turn.activePlayer, 'P1');
-assert.ok(p1.deadlineAt - Date.now() > 9_000 && p1.deadlineAt - Date.now() <= 10_000);
+assert.ok(
+  p1.deadlineAt - Date.now() > GAME_CONFIG.ROLL_TIME_LIMIT_MS - 1_000 &&
+    p1.deadlineAt - Date.now() <= GAME_CONFIG.ROLL_TIME_LIMIT_MS,
+);
 
 expectMatchError(403, () =>
   applyOnlineCommand(host.matchId, guest.token, { type: 'ROLL_ROUND' }, p1.version, 'guest-roll'),

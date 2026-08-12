@@ -135,13 +135,13 @@ function OnlineLobby({
         <button type="button" className="btn btn-ghost mb-3" onClick={onBack}>
           ← {inviteId ? 'Accueil' : 'Mode de jeu'}
         </button>
-        <p className="text-[0.62rem] uppercase tracking-[0.22em] text-[var(--enemy-light)]">
-          {inviteId ? 'Invitation · 1 contre 1' : 'En ligne · 1 contre 1'}
-        </p>
-        <h1 className="title-serif mt-1 text-3xl tracking-wide text-[var(--gold-light)]">
-          {inviteId ? 'Rejoignez le duel' : 'Choisissez votre classe'}
+        <h1 className="title-serif text-2xl tracking-wide text-[var(--gold-light)]">
+          Duel de Dés
         </h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
+        <p className="mt-1 text-[0.62rem] uppercase tracking-[0.2em] text-[var(--self-light)]">
+          {inviteId ? 'Invitation · salon privé' : 'En ligne · salon privé'}
+        </p>
+        <p className="mt-1 text-[0.58rem] uppercase tracking-[0.16em] text-[var(--muted)]">
           {inviteId
             ? 'Choisissez votre classe, puis rejoignez directement cette partie.'
             : 'Votre adversaire choisira la sienne depuis son navigateur.'}
@@ -152,17 +152,20 @@ function OnlineLobby({
         {CLASS_ORDER.map((id) => {
           const profile = CLASSES[id];
           return (
-            <button
+            <article
               key={id}
-              type="button"
-              className={`class-card text-left ${classId === id ? 'class-card-p1' : ''}`}
-              onClick={() => setClassId(id)}
-              aria-pressed={classId === id}
+              className={`class-card ${classId === id ? 'class-card-p1' : ''}`}
             >
-              <div className="class-card-art">
+              <button
+                type="button"
+                className="class-card-art block text-left"
+                onClick={() => setClassId(id)}
+                aria-pressed={classId === id}
+                aria-label={`Choisir ${profile.name}`}
+              >
                 <Portrait profile={profile} />
                 {classId === id ? (
-                  <span className="absolute right-1.5 top-1.5 rounded border border-[var(--self-light)] bg-black/75 px-1.5 py-0.5 text-[0.55rem] font-bold tracking-[0.12em] text-[var(--self-light)]">
+                  <span className="absolute right-1.5 top-1.5 rounded border border-[var(--gold-dim)] bg-black/75 px-1.5 py-0.5 text-[0.55rem] font-bold tracking-[0.12em] text-[var(--gold-light)]">
                     VOUS
                   </span>
                 ) : null}
@@ -175,8 +178,18 @@ function OnlineLobby({
                     {profile.tagline}
                   </p>
                 </div>
+              </button>
+              <div className="p-1.5">
+                <button
+                  type="button"
+                  className={`btn w-full px-1 py-1 text-[0.6rem] ${classId === id ? 'btn-primary' : ''}`}
+                  onClick={() => setClassId(id)}
+                  aria-pressed={classId === id}
+                >
+                  Votre classe
+                </button>
               </div>
-            </button>
+            </article>
           );
         })}
       </div>

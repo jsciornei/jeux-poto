@@ -1,12 +1,12 @@
 'use client';
 
-import type { Dispatch } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react';
 import CombatLog from './CombatLog';
 import GlyphText from './GlyphText';
 import PlayerStrip from './PlayerStrip';
 import QuickRules from './QuickRules';
 import TurnAnnouncement from './TurnAnnouncement';
-import { canArcaneShift, canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
+import { canArcaneShift, canFreeReroll, canReroll, GAME_CONFIG, getClass, isLegalTarget, opponentOf } from '@/game';
 import type { Command, Die, GameState, PlayerId } from '@/game';
 
 const PHASE_LABEL: Record<string, string> = {
@@ -36,6 +36,37 @@ export default function Board({
   mode?: 'LOCAL' | 'ONLINE';
 }) {
   const { phase, activePlayer, selectedDiceIds, pendingAction } = state.turn;
+  const [initialRollAnimating, setInitialRollAnimating] = useState(false);
+  const previousPhase = useRef(phase);
+  const rollAnimationTimeout = useRef<number | null>(null);
+
+  const triggerInitialRollAnimation = useCallback(() => {
+    setInitialRollAnimating(true);
+    if (rollAnimationTimeout.current !== null) {
+      window.clearTimeout(rollAnimationTimeout.current);
+    }
+    rollAnimationTimeout.current = window.setTimeout(() => {
+      setInitialRollAnimating(false);
+      rollAnimationTimeout.current = null;
+    }, GAME_CONFIG.ROLL_ANIMATION_MS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rollAnimationTimeout.current !== null) {
+        window.clearTimeout(rollAnimationTimeout.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = previousPhase.current;
+    previousPhase.current = phase;
+    if (previous === 'ROLL' && phase === 'REROLL') {
+      triggerInitialRollAnimation();
+    }
+  }, [phase, triggerInitialRollAnimation]);
+
   const selected = new Set(selectedDiceIds);
   const self = localPlayerId ?? activePlayer;
   const opponent = opponentOf(self);
@@ -110,6 +141,7 @@ export default function Board({
       playerId={id}
       isSelf={isSelf}
       isActive={isSelf && canControl && live}
+      initialRollAnimating={initialRollAnimating}
       isSelected={(die) => id === activePlayer && selected.has(die.id)}
       isTargetable={(die) => isTargetable(id, die)}
       isClickable={(die) => isClickable(id, die)}
@@ -128,8 +160,9 @@ export default function Board({
     />
   );
 
+  const rollPrompt = phase === 'ROLL' && canControl;
   const urgentCountdown =
-    timeRemainingSeconds !== null && timeRemainingSeconds <= 10;
+    phase !== 'ROLL' && timeRemainingSeconds !== null && timeRemainingSeconds <= 10;
   const timedTurn =
     timeRemainingSeconds !== null && (phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION');
   const turnAtBottom = activePlayer === self;
@@ -168,7 +201,7 @@ export default function Board({
           {/* En ligne, le camp local reste en bas, même quand l’adversaire joue. */}
           {strip(opponent, false)}
 
-          <section className="battlefield-arena" aria-label="Aire de résolution">
+          <section className={`battlefield-arena ${rollPrompt ? 'battlefield-arena-roll' : ''}`} aria-label="Aire de résolution">
             <div className="arena-mark" aria-hidden="true">✦</div>
             {showAnnouncement ? (
               <TurnAnnouncement
@@ -178,9 +211,23 @@ export default function Board({
                 compactOnline={mode === 'ONLINE'}
               />
             ) : null}
+            {rollPrompt ? (
+              <button
+                type="button"
+                className="arena-roll-action"
+                onClick={() => {
+                  triggerInitialRollAnimation();
+                  dispatch({ type: 'ROLL_ROUND' });
+                }}
+                aria-label="Lancer les dés"
+              >
+                <span className="arena-roll-die" aria-hidden="true">?</span>
+                <span className="arena-roll-label">Lancer les dés</span>
+              </button>
+            ) : null}
             {timedTurn ? (
               <div
-                className={`arena-countdown ${urgentCountdown ? 'arena-countdown-urgent' : ''} ${showAnnouncement ? 'arena-countdown-with-announcement' : ''}`}
+                className={`arena-countdown ${rollPrompt ? 'arena-countdown-roll' : ''} ${urgentCountdown ? 'arena-countdown-urgent' : ''} ${showAnnouncement ? 'arena-countdown-with-announcement' : ''}`}
                 role="status"
                 aria-live={urgentCountdown ? 'assertive' : 'polite'}
               >

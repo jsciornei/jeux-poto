@@ -17,7 +17,7 @@ En hors ligne, l'écran de sélection choisit les deux classes. En ligne, chaque
 ## Déroulement d'une manche
 
 ```
-LANCER commun (10 s, déclenché par le joueur qui ouvre)
+LANCER commun (15 s, déclenché par le joueur qui ouvre)
   → RELANCE gratuite du joueur qui ouvre → RELANCE gratuite de l'adversaire
   → ACTIONS du joueur qui ouvre          → ACTIONS de l'adversaire
   → RÉSOLUTION simultanée
@@ -25,7 +25,7 @@ LANCER commun (10 s, déclenché par le joueur qui ouvre)
 
 J1 ouvre les manches impaires et J2 les manches paires. Les deux joueurs lancent
 ensemble parce que le Nécromancien et le Voleur ont besoin d'un pool adverse à
-cibler. Le joueur qui ouvre dispose de 10 secondes pour déclencher ce lancer, puis
+cibler. Le joueur qui ouvre dispose de 15 secondes pour déclencher ce lancer, puis
 chaque manipulation dure 30 secondes et se valide automatiquement si le délai expire.
 Les relances gratuites passent avant les capacités pour que la malédiction du
 Nécromancien ne soit pas balayée gratuitement par l'adversaire.

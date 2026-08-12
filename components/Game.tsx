@@ -58,7 +58,7 @@ function LocalGame({ onBack }: { onBack: () => void }) {
   const timeLimitMs =
     phase === 'ROLL' ? GAME_CONFIG.ROLL_TIME_LIMIT_MS : GAME_CONFIG.TURN_TIME_LIMIT_MS;
 
-  // Le lancer dure 10 s, chaque manipulation 30 s. Le délai est calculé sur
+  // Le lancer dure 15 s, chaque manipulation 30 s. Le délai est calculé sur
   // l'horloge réelle afin de ne pas dériver si l'onglet ralentit.
   useEffect(() => {
     if (!isTimedPhase) return;

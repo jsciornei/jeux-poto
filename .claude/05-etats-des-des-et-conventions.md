@@ -31,7 +31,7 @@
 - Chaque joueur dispose de `3` emplacements de réserve au maximum.
 - Un dé `available` peut être réservé avant ou après la relance générale.
 - Un dé réservé ne peut pas être relancé, ciblé par une modification, ni contribuer à la résolution du tour en cours.
-- Au tour suivant, le dé réservé conserve sa face. Pendant la première manipulation, son propriétaire peut le sortir de réserve : il redevient `available` et peut alors être consommé dans un combo ou résolu normalement. Il n'est pas relancé tant qu'il reste en réserve.
+- Au tour suivant, le dé réservé conserve sa face. Pendant chacune des deux manipulations, son propriétaire peut le sortir de réserve : il redevient `available` et peut alors être consommé dans un combo ou résolu normalement. Il n'est pas relancé tant qu'il reste en réserve.
 - Un dé `consumed` ou `locked` ne peut pas être réservé.
 
 ## Hors périmètre du prototype

@@ -28,6 +28,8 @@ interface PlayerStripProps {
   isSelf: boolean;
   /** true = ce joueur peut manipuler ses dés maintenant. */
   isActive: boolean;
+  /** Animation du lancer commun, pour les deux bandes joueur. */
+  initialRollAnimating: boolean;
   isSelected: (die: DieModel) => boolean;
   isTargetable: (die: DieModel) => boolean;
   isClickable: (die: DieModel) => boolean;
@@ -74,6 +76,7 @@ export default function PlayerStrip({
   playerId,
   isSelf,
   isActive,
+  initialRollAnimating,
   isSelected,
   isTargetable,
   isClickable,
@@ -302,6 +305,7 @@ export default function PlayerStrip({
                   targetable={isTargetable(die)}
                   clickable={isClickable(die)}
                   free={isFreeReroll(die)}
+                  initialRollAnimating={initialRollAnimating}
                   badge={
                     die.status === 'consumed' ? '✓' : inReroll && die.markedForReroll ? '↻' : undefined
                   }
@@ -380,44 +384,35 @@ function TurnControls({
   dispatch: Dispatch<Command>;
 }) {
   if (phase === 'ROLL') {
-    return (
-      <div className="turn-controls">
-        <span className="turn-control-spacer" />
-        <span className="turn-control-label">Lancer les dés</span>
-        <button type="button" className="turn-control turn-control-confirm" onClick={() => dispatch({ type: 'ROLL_ROUND' })} aria-label="Lancer les dés">
-          ✓
-        </button>
-      </div>
-    );
+    return null;
   }
 
   if (phase === 'REROLL') {
     if (rolling) return null;
 
+    const hasMarkedDice = markedCount > 0;
+
     return (
-      <div className="turn-controls">
-        <button
-          type="button"
-          className="turn-control turn-control-reroll"
-          disabled={markedCount === 0}
-          onClick={() => dispatch({ type: 'APPLY_REROLL' })}
-          aria-label="Relancer les dés sélectionnés"
-          title="Relancer les dés sélectionnés"
-        >
-          ↻
-        </button>
+      <div className="turn-controls turn-controls-single-action">
         <span className="turn-control-label">
-          {markedCount > 0 ? `${markedCount} dé${markedCount > 1 ? 's' : ''} à relancer` : 'Choisissez les dés'}
-          <small>Relance restante : {rerollsLeft}</small>
+          {hasMarkedDice ? `${markedCount} dé${markedCount > 1 ? 's' : ''} à relancer` : 'Conserver ce lancer'}
+          <small>{hasMarkedDice ? `Relance restante : ${rerollsLeft}` : 'Aucun dé sélectionné'}</small>
         </span>
         <button
           type="button"
-          className="turn-control turn-control-confirm"
-          onClick={() => dispatch({ type: 'CONFIRM_REROLL' })}
-          aria-label="Garder ce lancer"
-          title="Garder ce lancer"
+          className={`turn-control ${hasMarkedDice ? 'turn-control-reroll' : 'turn-control-confirm'}`}
+          onClick={() => {
+            if (hasMarkedDice) {
+              dispatch({ type: 'APPLY_REROLL' });
+              return;
+            }
+
+            dispatch({ type: 'CONFIRM_REROLL' });
+          }}
+          aria-label={hasMarkedDice ? 'Relancer les dés sélectionnés' : 'Garder ce lancer'}
+          title={hasMarkedDice ? 'Relancer les dés sélectionnés' : 'Garder ce lancer'}
         >
-          ✓
+          {hasMarkedDice ? '↻' : '✓'}
         </button>
       </div>
     );

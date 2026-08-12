@@ -14,6 +14,24 @@ Le joueur qui ouvre la manche alterne : J1 ouvre les manches impaires, J2 les
 manches paires. Il déclenche le lancer commun, puis joue avant l'autre joueur
 dans chacune des deux manipulations.
 
+### Séquence effective d'une manche
+
+L'état de jeu enchaîne exactement les étapes suivantes :
+
+```text
+ROLL (joueur qui ouvre)
+→ REROLL (1re manipulation du joueur qui ouvre)
+→ REROLL (1re manipulation de l'adversaire)
+→ ACTION (2e manipulation du joueur qui ouvre)
+→ ACTION (2e manipulation de l'adversaire)
+→ RESOLUTION
+→ ROLL de la manche suivante
+```
+
+La phase technique `REROLL` regroupe donc la première manipulation et le choix
+de la relance générale. Il n'existe pas de phase moteur séparée entre ces deux
+moments. La phase `ACTION` correspond à la seconde manipulation.
+
 ## Mode en ligne
 
 - Chaque navigateur est lié à un seul camp. Son propre camp reste toujours en bas du plateau et l'adversaire toujours en haut, même lorsque la main passe.
@@ -21,11 +39,14 @@ dans chacune des deux manipulations.
 - Les manipulations suivent le joueur qui ouvre la manche, puis son adversaire. La résolution reste simultanée.
 - Un salon privé commence quand le second joueur a rejoint et choisi sa classe. Une partie en cours peut être rejointe depuis le même navigateur grâce à son jeton local.
 
+Le parcours détaillé de création, d'invitation et d'affichage est défini dans
+`06-parcours-et-retours-interface.md`.
+
 ### 1. Lancer
 
 Le joueur qui ouvre la manche déclenche le lancer commun : chacun lance alors tous
 ses dés qui ne sont pas dans sa réserve. Au premier tour, cela représente donc `5 dés`.
-Il dispose de `10 secondes` pour lancer ; passé ce délai, le lancer commun est
+Il dispose de `15 secondes` pour lancer ; passé ce délai, le lancer commun est
 déclenché automatiquement.
 
 Un dé qui affiche `🔒` devient immédiatement `locked`, y compris au premier lancer.
@@ -51,6 +72,12 @@ Chaque joueur dispose d'une seule relance partielle gratuite par tour.
 - Un dé `locked` ou `reserved` ne peut jamais être relancé.
 - Tout `🔒` obtenu pendant cette relance devient immédiatement `locked`.
 
+Pendant cette première manipulation, cliquer un dé éligible sert uniquement à
+le marquer ou le démarquer pour la relance. Un combo ne peut être créé que par
+glisser-déposer dans sa zone dédiée. Si au moins un dé est marqué, la validation
+applique la relance sélectionnée ; sinon elle conserve le lancer et passe
+immédiatement la main.
+
 ### 4. Seconde manipulation
 
 Après la relance générale, le joueur peut de nouveau organiser son pool.
@@ -72,7 +99,7 @@ Quand les deux joueurs ont validé, appliquer l'ordre défini dans `01-regles-de
 
 ## Limite de temps
 
-Le joueur qui ouvre la manche dispose de **10 secondes** pour déclencher le lancer
+Le joueur qui ouvre la manche dispose de **15 secondes** pour déclencher le lancer
 commun. Chaque joueur dispose ensuite de **30 secondes** pour chacune de ses deux
 manipulations. Le compte à rebours commence quand la main lui est donnée. À son expiration,
 la manipulation en cours est validée automatiquement : la relance sélectionnée
