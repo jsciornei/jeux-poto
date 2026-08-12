@@ -56,4 +56,12 @@ Les dés restants, hors réserve, ne sont pas abandonnés : leurs effets standar
 
 Quand les deux joueurs ont validé, appliquer l'ordre défini dans `01-regles-de-resolution.md`.
 
+## Limite de temps
+
+Chaque joueur dispose de **30 secondes** pour chacune de ses deux manipulations.
+Le compte à rebours commence quand la main lui est donnée. À son expiration,
+la manipulation en cours est validée automatiquement : la relance sélectionnée
+est appliquée, sinon les dés sont conservés ; pendant la seconde manipulation,
+les dés restants sont résolus comme lors d'une validation normale.
+
 La défense temporaire disparaît. Les dés `consumed` et `locked` reviennent dans le pool de lancer au tour suivant ; les dés `reserved` conservent leur face et restent en réserve.

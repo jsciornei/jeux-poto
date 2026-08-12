@@ -46,6 +46,7 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 | Illusion de l'Arcaniste : ⚔️ 🔥 💀 🛡️, jamais 🔒, aux deux manipulations | 02 · 03 | tests 8 · 25 |
 | Ordre strict de résolution (soins → défense → attaque → directs → conditionnels) | 01 | tests 15 · 23 |
 | Lancer partiel : seuls les dés hors réserve sont relancés | 03 | tests 22 |
+| 30 s par manipulation, validation automatique à l'expiration | 03 | tests 29 |
 
 ## ❌ Manquant
 

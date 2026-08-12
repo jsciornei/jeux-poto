@@ -5,7 +5,6 @@ import Board from './Board';
 import ClassSelect from './ClassSelect';
 import GameOverOverlay from './GameOverOverlay';
 import ResolutionOverlay from './ResolutionOverlay';
-import TurnAnnouncement from './TurnAnnouncement';
 import { createInitialState, GAME_CONFIG, randomSeed, reduce } from '@/game';
 import type { ClassId } from '@/game';
 
@@ -32,6 +31,33 @@ export default function Game() {
   // interrompre la manipulation du plateau.
   const { round, phase, activePlayer } = state.turn;
   const transitionKey = `${round}:${phase}:${activePlayer}`;
+  const [timeRemainingSeconds, setTimeRemainingSeconds] = useState<number>(
+    GAME_CONFIG.TURN_TIME_LIMIT_SECONDS,
+  );
+  const isTimedPhase = (phase === 'REROLL' || phase === 'ACTION') && !rerollAnimating;
+
+  // Chaque joueur dispose de 30 s à chacune de ses manipulations. Le délai est
+  // calculé sur l'horloge réelle afin de ne pas dériver si l'onglet ralentit.
+  useEffect(() => {
+    if (!isTimedPhase) return;
+
+    const deadline = Date.now() + GAME_CONFIG.TURN_TIME_LIMIT_MS;
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / GAME_CONFIG.MILLISECONDS_PER_SECOND),
+      );
+      setTimeRemainingSeconds(remaining);
+      if (remaining === 0) {
+        dispatch({ type: 'TIMEOUT_PHASE', round, phase, playerId: activePlayer });
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 200);
+    return () => window.clearInterval(timer);
+  }, [activePlayer, isTimedPhase, phase, round]);
+
   useEffect(() => {
     const announce = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
     if (!announce) {
@@ -55,9 +81,13 @@ export default function Game() {
 
   return (
     <>
-      <Board state={state} dispatch={dispatch} onQuit={() => dispatch({ type: 'RESTART' })} />
-
-      {announcementKey === transitionKey ? <TurnAnnouncement state={state} /> : null}
+      <Board
+        state={state}
+        dispatch={dispatch}
+        onQuit={() => dispatch({ type: 'RESTART' })}
+        timeRemainingSeconds={isTimedPhase ? timeRemainingSeconds : null}
+        showAnnouncement={announcementKey === transitionKey}
+      />
 
       {state.turn.phase === 'RESOLUTION' ? (
         <ResolutionOverlay state={state} dispatch={dispatch} />

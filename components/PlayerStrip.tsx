@@ -35,6 +35,7 @@ interface PlayerStripProps {
   onLockPickDrop: (dieId: string, targetDieId: string) => void;
   showArcaneChoices: (die: DieModel) => boolean;
   onArcaneFacePick: (face: DiceFace) => void;
+  timeRemainingSeconds: number | null;
 }
 
 const PHASE_TITLE: Record<string, string> = {
@@ -80,6 +81,7 @@ export default function PlayerStrip({
   onLockPickDrop,
   showArcaneChoices,
   onArcaneFacePick,
+  timeRemainingSeconds,
 }: PlayerStripProps) {
   const [cardFlipped, setCardFlipped] = useState(false);
   const player = state.players[playerId];
@@ -261,6 +263,20 @@ export default function PlayerStrip({
                 ? 'Votre tour — 1re manipulation'
                 : 'Votre tour — 2e manipulation'
               : `Adversaire — ${PHASE_TITLE[phase] ?? ''}`}
+            {timeRemainingSeconds !== null ? (
+              <span
+                className={`turn-timer ${timeRemainingSeconds <= 10 ? 'turn-timer-urgent' : ''}`}
+                aria-label={`${timeRemainingSeconds} secondes restantes`}
+              >
+                <span className="turn-timer-value">{timeRemainingSeconds}s</span>
+                <span className="turn-timer-track" aria-hidden="true">
+                  <span
+                    className="turn-timer-fill"
+                    style={{ width: `${(timeRemainingSeconds / GAME_CONFIG.TURN_TIME_LIMIT_SECONDS) * 100}%` }}
+                  />
+                </span>
+              </span>
+            ) : null}
           </h2>
 
           <div

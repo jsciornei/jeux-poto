@@ -345,6 +345,8 @@ export type Command =
   | { type: 'APPLY_REROLL' }
   | { type: 'END_REROLL' }
   | { type: 'CONFIRM_REROLL' }
+  /** Expiration vérifiée d'une manipulation : elle est automatiquement validée. */
+  | { type: 'TIMEOUT_PHASE'; round: number; phase: 'REROLL' | 'ACTION'; playerId: PlayerId }
   | { type: 'TOGGLE_SELECT'; dieId: string }
   /** Ajoute un dé dans la zone Combo par glisser-déposer. */
   | { type: 'ADD_TO_COMBO'; dieId: string }

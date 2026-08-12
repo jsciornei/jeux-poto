@@ -156,6 +156,9 @@ export function reduce(state: GameState, command: Command): GameState {
     case 'CONFIRM_REROLL':
       return endReroll(applyReroll(state));
 
+    case 'TIMEOUT_PHASE':
+      return timeoutPhase(state, command);
+
     case 'TOGGLE_SELECT':
       return toggleSelect(state, command.dieId);
 
@@ -373,6 +376,36 @@ function endReroll(state: GameState): GameState {
   draft.turn.selectedDiceIds = [];
   draft.turn.comboDiceIds = [];
   return draft;
+}
+
+/**
+ * Un compte à rebours d'interface peut arriver en retard après un changement
+ * de main. La phase, le joueur et la manche sont donc vérifiés par le moteur
+ * avant toute validation automatique.
+ */
+function timeoutPhase(
+  state: GameState,
+  command: Extract<Command, { type: 'TIMEOUT_PHASE' }>,
+): GameState {
+  if (
+    state.turn.round !== command.round ||
+    state.turn.phase !== command.phase ||
+    state.turn.activePlayer !== command.playerId ||
+    state.turn.rerollAnimating
+  ) {
+    return state;
+  }
+
+  const draft = clone(state);
+  const active = draft.turn.activePlayer;
+  draft.turn.pendingAction = null;
+  draft.turn.selectedDiceIds = [];
+  draft.turn.comboDiceIds = [];
+  pushLog(draft, active, 'Temps écoulé : phase validée automatiquement.', 'system');
+
+  return command.phase === 'REROLL'
+    ? endReroll(applyReroll(draft))
+    : endTurn(draft);
 }
 
 /* ------------------------------------------------------------------ */

@@ -1003,5 +1003,31 @@ section('28. La réserve reste manipulable pendant les deux manipulations');
     'reserved');
 }
 
+section('29. Limite de temps par manipulation');
+{
+  let reroll = startAtReroll('BERSERKER', 'GUARDIAN', ['SWORD', 'SHIELD', 'FLAME', 'SKULL', 'SWORD']);
+  const nonce = reroll.players.P1.dice[0].rollNonce;
+  reroll = reduce(reroll, { type: 'TOGGLE_REROLL_MARK', dieId: reroll.players.P1.dice[0].id });
+  reroll = reduce(reroll, { type: 'TIMEOUT_PHASE', round: 1, phase: 'REROLL', playerId: 'P1' });
+  check('temps écoulé : relance marquée appliquée', reroll.players.P1.dice[0].rollNonce > nonce, true);
+  check('temps écoulé : main passée à J2', reroll.turn.activePlayer, 'P2');
+  check('temps écoulé : aucune animation bloquante', reroll.turn.rerollAnimating, false);
+
+  let action = startAt('BERSERKER', 'GUARDIAN', ['SWORD', 'LOCK', 'LOCK', 'LOCK', 'LOCK'], L);
+  action = reduce(action, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ACTION', playerId: 'P1' });
+  check('temps écoulé : dé standard validé', action.players.P1.pendingDamage, 2);
+  check('temps écoulé : seconde manipulation à J2', action.turn.activePlayer, 'P2');
+
+  let pending = startAt('BERSERKER', 'GUARDIAN', ['FLAME', 'FOCUS', 'SWORD', 'LOCK', 'LOCK'], L);
+  pending = select(pending, 'P1', [0, 1]);
+  pending = reduce(pending, { type: 'BEGIN_ACTION', actionId: 'COMBO' });
+  check('temps écoulé : action à cible en attente', pending.turn.pendingAction?.actionId, 'COMBO');
+  pending = reduce(pending, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ACTION', playerId: 'P1' });
+  check('temps écoulé : action en attente annulée', pending.turn.pendingAction, null);
+
+  const stale = reduce(action, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ACTION', playerId: 'P1' });
+  check('ancien minuteur ignoré après changement de main', stale.turn.activePlayer, 'P2');
+}
+
 console.log(`\n${passed} réussis, ${failed} échoués\n`);
 process.exit(failed > 0 ? 1 : 0);

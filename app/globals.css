@@ -151,6 +151,46 @@ body {
   color: var(--self-light);
 }
 
+.turn-timer {
+  display: inline-grid;
+  grid-template-columns: auto 3.25rem;
+  align-items: center;
+  gap: 0.32rem;
+  margin-left: auto;
+  color: var(--gold-light);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+
+.turn-timer-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-timer-track {
+  display: block;
+  height: 0.28rem;
+  overflow: hidden;
+  border: 1px solid rgba(216, 181, 109, 0.42);
+  border-radius: 99px;
+  background: rgba(5, 4, 3, 0.7);
+}
+
+.turn-timer-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e2bf72, #56ad79);
+  transition: width 0.2s linear;
+}
+
+.turn-timer-urgent {
+  color: #ff988a;
+}
+
+.turn-timer-urgent .turn-timer-fill {
+  background: linear-gradient(90deg, #de6d5d, #ff9c4e);
+}
+
 .rule {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
@@ -251,6 +291,54 @@ body {
   line-height: 1;
   text-shadow: 0 0 3rem rgba(240, 220, 174, 0.12);
   pointer-events: none;
+}
+
+.arena-countdown {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: #ff8173;
+  font-family: 'Iowan Old Style', Palatino, Georgia, serif;
+  line-height: 0.9;
+  text-align: center;
+  text-shadow: 0 0 1.5rem rgba(224, 67, 53, 0.72), 0 2px 2px #000;
+  pointer-events: none;
+}
+
+.arena-countdown span {
+  font-family: inherit;
+  font-size: clamp(0.62rem, 1vw, 0.82rem);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.arena-countdown strong {
+  display: block;
+  min-width: 1.5ch;
+  color: #ff6258;
+  font-size: clamp(4rem, 9vw, 7rem);
+  font-variant-numeric: tabular-nums;
+  animation: arena-countdown-alert 0.75s ease-in-out infinite;
+}
+
+@keyframes arena-countdown-alert {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+  }
+  18% {
+    transform: translateX(-2px) scale(1.04);
+  }
+  38% {
+    transform: translateX(2px) scale(1.1);
+    filter: brightness(1.3);
+  }
+  58% {
+    transform: translateX(-1px) scale(1.04);
+  }
 }
 
 .battlefield-arena > .frame {
@@ -460,8 +548,9 @@ body {
   border-radius: 0;
   box-shadow: none;
   filter: saturate(0.85) contrast(1.08);
+  object-position: 50% 28%;
   transform: scale(1.32);
-  transform-origin: 50% 18%;
+  transform-origin: 50% 28%;
 }
 
 .frame-self .player-portrait-image {
@@ -1444,6 +1533,140 @@ body {
   animation: fade-in 0.2s ease;
 }
 
+.resolution-panel {
+  display: flex;
+  width: min(96vw, 74rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(0.75rem, 1.8vw, 1.5rem);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.resolution-header {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.resolution-header h2 {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.resolution-header p {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.resolution-recaps {
+  display: grid;
+  min-height: 0;
+  margin-top: 0.8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  overflow-y: auto;
+}
+
+.resolution-card {
+  min-width: 0;
+  padding: 0.72rem;
+}
+
+.resolution-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--gold-dim);
+}
+
+.resolution-portrait {
+  width: 2.5rem;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+}
+
+.resolution-details {
+  display: grid;
+  margin-top: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.resolution-section {
+  min-width: 0;
+  padding: 0.35rem 0.42rem;
+  border: 1px solid rgba(200, 164, 92, 0.19);
+  border-radius: 3px;
+  background: rgba(8, 6, 5, 0.32);
+}
+
+.resolution-section h3 {
+  margin-bottom: 0.2rem;
+  color: var(--gold);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.resolution-section-received,
+.resolution-combos {
+  grid-column: 1 / -1;
+}
+
+.resolution-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.08rem 0;
+  font-size: 0.64rem;
+}
+
+.resolution-line > span:first-child {
+  min-width: 0;
+}
+
+.resolution-line > span:last-child {
+  flex: 0 0 auto;
+}
+
+.resolution-combos ul {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.resolution-combos li {
+  display: flex;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.resolution-combos li span {
+  color: var(--gold-light);
+}
+
+.resolution-combos li strong {
+  color: var(--text);
+}
+
+.resolution-hp {
+  margin-top: 0.55rem;
+  padding-top: 0.42rem;
+  border-top: 1px solid var(--gold-dim);
+  text-align: center;
+}
+
+.resolution-footer {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  margin-top: 0.8rem;
+}
+
 /* Transition brève de phase, inspirée des annonces de tour des jeux de cartes. */
 .turn-announcement {
   position: fixed;
@@ -1453,6 +1676,22 @@ body {
   place-items: center;
   pointer-events: none;
   animation: turn-announcement-in 0.26s ease both;
+}
+
+.turn-announcement-embedded {
+  position: relative;
+  z-index: 1;
+  width: min(92%, 32rem);
+  inset: auto;
+}
+
+.turn-announcement-embedded .turn-announcement-card {
+  width: 100%;
+  padding: 0.75rem 1.25rem 0.82rem;
+}
+
+.turn-announcement-embedded .turn-announcement-title {
+  font-size: clamp(1.25rem, 2.8vw, 2rem);
 }
 
 .turn-announcement-card {
@@ -1742,7 +1981,8 @@ body {
   .die-targetable,
   .overlay,
   .rise-in,
-  .turn-announcement {
+  .turn-announcement,
+  .arena-countdown strong {
     animation: none;
   }
 }

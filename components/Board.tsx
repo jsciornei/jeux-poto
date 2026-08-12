@@ -5,6 +5,7 @@ import CombatLog from './CombatLog';
 import GlyphText from './GlyphText';
 import PlayerStrip from './PlayerStrip';
 import QuickRules from './QuickRules';
+import TurnAnnouncement from './TurnAnnouncement';
 import { canArcaneShift, canFreeReroll, canReroll, getClass, isLegalTarget, opponentOf } from '@/game';
 import type { Command, Die, GameState, PlayerId } from '@/game';
 
@@ -20,10 +21,14 @@ export default function Board({
   state,
   dispatch,
   onQuit,
+  timeRemainingSeconds,
+  showAnnouncement,
 }: {
   state: GameState;
   dispatch: Dispatch<Command>;
   onQuit: () => void;
+  timeRemainingSeconds: number | null;
+  showAnnouncement: boolean;
 }) {
   const { phase, activePlayer, selectedDiceIds, pendingAction } = state.turn;
   const selected = new Set(selectedDiceIds);
@@ -108,10 +113,13 @@ export default function Board({
         pendingAction.targetDieId === die.id
       }
       onArcaneFacePick={(face) => dispatch({ type: 'PICK_FACE', face })}
+      timeRemainingSeconds={isActive ? timeRemainingSeconds : null}
     />
   );
 
   const live = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
+  const urgentCountdown =
+    timeRemainingSeconds !== null && timeRemainingSeconds <= 10 && (phase === 'REROLL' || phase === 'ACTION');
 
   return (
     <main className="board-page">
@@ -140,6 +148,13 @@ export default function Board({
 
           <section className="battlefield-arena" aria-label="Aire de résolution">
             <div className="arena-mark" aria-hidden="true">✦</div>
+            {showAnnouncement ? <TurnAnnouncement state={state} embedded /> : null}
+            {urgentCountdown ? (
+              <div className="arena-countdown" role="status" aria-live="assertive">
+                <span>Temps restant</span>
+                <strong>{timeRemainingSeconds}</strong>
+              </div>
+            ) : null}
           </section>
 
           {strip(activePlayer, live)}

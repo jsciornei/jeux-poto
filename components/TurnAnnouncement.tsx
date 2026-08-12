@@ -3,7 +3,13 @@
 import { getClass } from '@/game';
 import type { GameState } from '@/game';
 
-export default function TurnAnnouncement({ state }: { state: GameState }) {
+export default function TurnAnnouncement({
+  state,
+  embedded = false,
+}: {
+  state: GameState;
+  embedded?: boolean;
+}) {
   const { round, phase, activePlayer } = state.turn;
   const player = state.players[activePlayer];
   const profile = getClass(player.classId);
@@ -19,7 +25,12 @@ export default function TurnAnnouncement({ state }: { state: GameState }) {
     : 'À vous de jouer';
 
   return (
-    <div className="turn-announcement" role="status" aria-live="assertive" aria-atomic="true">
+    <div
+      className={`turn-announcement ${embedded ? 'turn-announcement-embedded' : ''}`}
+      role="status"
+      aria-live="assertive"
+      aria-atomic="true"
+    >
       <div className="turn-announcement-card">
         <span className="turn-announcement-round">Manche {round}</span>
         <h2 className="title-serif turn-announcement-title">{title}</h2>

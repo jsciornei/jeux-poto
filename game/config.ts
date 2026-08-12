@@ -4,6 +4,12 @@
  */
 
 export const GAME_CONFIG = {
+  /** Unités de temps communes aux règles et à l'interface. */
+  MILLISECONDS_PER_SECOND: 1_000,
+  /** Temps maximum accordé à un joueur pour chaque manipulation. */
+  TURN_TIME_LIMIT_SECONDS: 30,
+  TURN_TIME_LIMIT_MS: 30 * 1_000,
+
   /** Points de vie de départ. */
   MAX_HP: 20,
   /** Nombre de dés par joueur, fixe pour toute la partie. */
