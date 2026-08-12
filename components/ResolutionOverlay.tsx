@@ -9,9 +9,12 @@ import type { Command, DiceFace, GameState, PlayerId, ResolutionSummary } from '
 export default function ResolutionOverlay({
   state,
   dispatch,
+  canAdvance = true,
 }: {
   state: GameState;
   dispatch: Dispatch<Command>;
+  /** En ligne, le joueur qui ouvre la prochaine manche la lance. */
+  canAdvance?: boolean;
 }) {
   const summary = state.lastResolution;
   if (!summary) return null;
@@ -37,8 +40,13 @@ export default function ResolutionOverlay({
             type="button"
             className="btn btn-primary btn-lg"
             onClick={() => dispatch({ type: 'NEXT_ROUND' })}
+            disabled={!canAdvance}
           >
-            {state.winner ? 'Voir le résultat' : 'Manche suivante'}
+            {canAdvance
+              ? state.winner
+                ? 'Voir le résultat'
+                : 'Manche suivante'
+              : 'En attente du joueur qui ouvre la manche'}
           </button>
         </div>
       </div>

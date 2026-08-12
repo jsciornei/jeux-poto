@@ -2,7 +2,7 @@
 
 ## Mise en place
 
-- Duel fantasy local `1 contre 1`.
+- Duel fantasy `1 contre 1`, jouable hors ligne sur le même écran ou en ligne dans un salon privé.
 - Chaque joueur choisit une classe, commence à `20 PV` et possède `5 dés` identiques.
 - Les faces sont `⚔️`, `🛡️`, `🔥`, `✨`, `💀` et `🔒`.
 
@@ -10,9 +10,23 @@
 
 Les deux joueurs préparent leurs décisions avant la résolution. L'interface peut les faire jouer successivement pour le prototype, mais aucun effet de combat ne doit être appliqué avant la validation des deux joueurs.
 
+Le joueur qui ouvre la manche alterne : J1 ouvre les manches impaires, J2 les
+manches paires. Il déclenche le lancer commun, puis joue avant l'autre joueur
+dans chacune des deux manipulations.
+
+## Mode en ligne
+
+- Chaque navigateur est lié à un seul camp. Son propre camp reste toujours en bas du plateau et l'adversaire toujours en haut, même lorsque la main passe.
+- Le serveur est l'autorité : il génère la seed, valide l'identité du joueur actif, applique les commandes et calcule les expirations. Le navigateur n'envoie jamais un état de partie à accepter.
+- Les manipulations suivent le joueur qui ouvre la manche, puis son adversaire. La résolution reste simultanée.
+- Un salon privé commence quand le second joueur a rejoint et choisi sa classe. Une partie en cours peut être rejointe depuis le même navigateur grâce à son jeton local.
+
 ### 1. Lancer
 
-Chaque joueur lance tous ses dés qui ne sont pas dans sa réserve. Au premier tour, cela représente donc `5 dés`.
+Le joueur qui ouvre la manche déclenche le lancer commun : chacun lance alors tous
+ses dés qui ne sont pas dans sa réserve. Au premier tour, cela représente donc `5 dés`.
+Il dispose de `10 secondes` pour lancer ; passé ce délai, le lancer commun est
+déclenché automatiquement.
 
 Un dé qui affiche `🔒` devient immédiatement `locked`, y compris au premier lancer.
 
@@ -58,8 +72,9 @@ Quand les deux joueurs ont validé, appliquer l'ordre défini dans `01-regles-de
 
 ## Limite de temps
 
-Chaque joueur dispose de **30 secondes** pour chacune de ses deux manipulations.
-Le compte à rebours commence quand la main lui est donnée. À son expiration,
+Le joueur qui ouvre la manche dispose de **10 secondes** pour déclencher le lancer
+commun. Chaque joueur dispose ensuite de **30 secondes** pour chacune de ses deux
+manipulations. Le compte à rebours commence quand la main lui est donnée. À son expiration,
 la manipulation en cours est validée automatiquement : la relance sélectionnée
 est appliquée, sinon les dés sont conservés ; pendant la seconde manipulation,
 les dés restants sont résolus comme lors d'une validation normale.

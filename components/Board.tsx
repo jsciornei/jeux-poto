@@ -23,21 +23,30 @@ export default function Board({
   onQuit,
   timeRemainingSeconds,
   showAnnouncement,
+  localPlayerId,
+  mode = 'LOCAL',
 }: {
   state: GameState;
   dispatch: Dispatch<Command>;
   onQuit: () => void;
   timeRemainingSeconds: number | null;
   showAnnouncement: boolean;
+  /** En ligne, le camp local reste toujours en bas du plateau. */
+  localPlayerId?: PlayerId;
+  mode?: 'LOCAL' | 'ONLINE';
 }) {
   const { phase, activePlayer, selectedDiceIds, pendingAction } = state.turn;
   const selected = new Set(selectedDiceIds);
-  const opponent = opponentOf(activePlayer);
+  const self = localPlayerId ?? activePlayer;
+  const opponent = opponentOf(self);
+  const activeOpponent = opponentOf(activePlayer);
+  const live = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
+  const canControl = !localPlayerId || activePlayer === localPlayerId;
 
   const targetOwner: PlayerId | null = pendingAction
     ? pendingAction.targetScope === 'ownDie'
       ? activePlayer
-      : opponent
+      : activeOpponent
     : null;
 
   const isTargetable = (ownerId: PlayerId, die: Die): boolean => {
@@ -50,6 +59,7 @@ export default function Board({
 
   const isClickable = (ownerId: PlayerId, die: Die): boolean => {
     if (state.turn.rerollAnimating) return false;
+    if (!canControl) return false;
     if (pendingAction) return isTargetable(ownerId, die);
     if (ownerId !== activePlayer || die.status !== 'available') return false;
     if (phase === 'REROLL') return canReroll(die);
@@ -61,6 +71,7 @@ export default function Board({
     canFreeReroll(state, ownerId, die);
 
   const handleDieClick = (ownerId: PlayerId, dieId: string): void => {
+    if (!canControl) return;
     if (pendingAction) {
       dispatch({ type: 'PICK_TARGET', dieId });
       return;
@@ -88,16 +99,17 @@ export default function Board({
   };
 
   const handleTagClick = (ownerId: PlayerId, dieId: string): void => {
-    if (pendingAction || ownerId !== activePlayer || phase !== 'REROLL') return;
+    if (!canControl || pendingAction || ownerId !== activePlayer || phase !== 'REROLL') return;
     dispatch({ type: 'TOGGLE_REROLL_MARK', dieId });
   };
 
-  const strip = (id: PlayerId, isActive: boolean) => (
+  const strip = (id: PlayerId, isSelf: boolean) => (
     <PlayerStrip
       state={state}
       dispatch={dispatch}
       playerId={id}
-      isActive={isActive}
+      isSelf={isSelf}
+      isActive={isSelf && canControl && live}
       isSelected={(die) => id === activePlayer && selected.has(die.id)}
       isTargetable={(die) => isTargetable(id, die)}
       isClickable={(die) => isClickable(id, die)}
@@ -113,13 +125,14 @@ export default function Board({
         pendingAction.targetDieId === die.id
       }
       onArcaneFacePick={(face) => dispatch({ type: 'PICK_FACE', face })}
-      timeRemainingSeconds={isActive ? timeRemainingSeconds : null}
     />
   );
 
-  const live = phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION';
   const urgentCountdown =
-    timeRemainingSeconds !== null && timeRemainingSeconds <= 10 && (phase === 'REROLL' || phase === 'ACTION');
+    timeRemainingSeconds !== null && timeRemainingSeconds <= 10;
+  const timedTurn =
+    timeRemainingSeconds !== null && (phase === 'ROLL' || phase === 'REROLL' || phase === 'ACTION');
+  const turnAtBottom = activePlayer === self;
 
   return (
     <main className="board-page">
@@ -130,34 +143,58 @@ export default function Board({
           </h1>
           <span className="text-[0.62rem] uppercase tracking-[0.2em] text-[var(--muted)]">
             Manche {state.turn.round} · {PHASE_LABEL[phase]}
-            {live ? ` · ${state.players[activePlayer].name}` : ''}
+            {live
+              ? localPlayerId
+                ? activePlayer === localPlayerId
+                  ? ' · À vous'
+                  : ' · Adversaire joue'
+                : ` · ${state.players[activePlayer].name}`
+              : ''}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <RulesDrawer state={state} />
+          <span className="rounded border border-[var(--gold-dim)] px-2 py-1 text-[0.6rem] uppercase tracking-[0.14em] text-[var(--muted)]">
+            {mode === 'ONLINE' ? 'En ligne' : 'Hors ligne'}
+          </span>
           <button type="button" className="btn btn-ghost" onClick={onQuit}>
-            Changer de classes
+            {mode === 'ONLINE' ? 'Quitter' : 'Changer de classes'}
           </button>
         </div>
       </header>
 
       <div className="battle-layout">
         <section className="battlefield" aria-label="Plateau de duel">
-          {/* Adversaire en haut, joueur actif en bas — la position suit le tour. */}
+          {/* En ligne, le camp local reste en bas, même quand l’adversaire joue. */}
           {strip(opponent, false)}
 
           <section className="battlefield-arena" aria-label="Aire de résolution">
             <div className="arena-mark" aria-hidden="true">✦</div>
-            {showAnnouncement ? <TurnAnnouncement state={state} embedded /> : null}
-            {urgentCountdown ? (
-              <div className="arena-countdown" role="status" aria-live="assertive">
-                <span>Temps restant</span>
+            {showAnnouncement ? (
+              <TurnAnnouncement
+                state={state}
+                embedded
+                viewerId={localPlayerId}
+                compactOnline={mode === 'ONLINE'}
+              />
+            ) : null}
+            {timedTurn ? (
+              <div
+                className={`arena-countdown ${urgentCountdown ? 'arena-countdown-urgent' : ''} ${showAnnouncement ? 'arena-countdown-with-announcement' : ''}`}
+                role="status"
+                aria-live={urgentCountdown ? 'assertive' : 'polite'}
+              >
+                {!urgentCountdown ? (
+                  <span className={turnAtBottom ? 'arena-turn-bottom' : 'arena-turn-top'}>
+                    {turnAtBottom ? 'À votre tour !' : 'Tour de l’adversaire'}
+                  </span>
+                ) : null}
                 <strong>{timeRemainingSeconds}</strong>
               </div>
             ) : null}
           </section>
 
-          {strip(activePlayer, live)}
+          {strip(self, true)}
         </section>
 
         <aside className="battle-sidebar" aria-label="Journal et règles">

@@ -22,11 +22,13 @@ export default function ActionColumn({
   state,
   dispatch,
   playerId,
+  isSelf,
   isActive,
 }: {
   state: GameState;
   dispatch: Dispatch<Command>;
   playerId: PlayerId;
+  isSelf: boolean;
   isActive: boolean;
 }) {
   const player = state.players[playerId];
@@ -43,11 +45,17 @@ export default function ActionColumn({
 
   return (
     <div className="flex h-full flex-col gap-2">
-      <h3 className={`panel-title ${isActive ? 'panel-title-self' : 'panel-title-enemy'}`}>
-        {isActive
+      <h3 className={`panel-title ${isSelf ? 'panel-title-self' : 'panel-title-enemy'}`}>
+        {isSelf
           ? phase === 'REROLL'
-            ? 'Combos · 1re manip.'
-            : 'Actions · 2e manip.'
+            ? isActive
+              ? 'Combos · 1re manip.'
+              : 'Vos combos'
+            : phase === 'ACTION'
+              ? isActive
+                ? 'Actions · 2e manip.'
+                : 'Vos actions'
+              : 'Vos actions'
           : 'Actions adverses'}
       </h3>
 
@@ -73,7 +81,7 @@ export default function ActionColumn({
         </ul>
       ) : (
         <p className="text-[0.66rem] leading-relaxed text-[var(--muted)]">
-          {isActive ? 'Aucune action validée.' : 'En attente.'}
+          {isSelf ? 'Aucune action validée.' : 'En attente.'}
         </p>
       )}
 

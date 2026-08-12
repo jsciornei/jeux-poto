@@ -1,29 +1,34 @@
 # Duel de Dés — prototype
 
-Duel fantasy 1 contre 1, local, dans le navigateur. Deux joueurs sur le même écran.
+Duel fantasy 1 contre 1, dans le navigateur. Il peut se jouer **hors ligne sur le même écran** ou **en ligne dans un salon privé**.
 
 ## Lancer
 
 ```bash
 npm run dev      # http://localhost:3000
-npm test         # 98 vérifications du moteur (règles, dégâts, résolution)
+npm test         # vérifications du moteur et des salons en ligne
 npm run build    # build de production + typecheck
 ```
 
-Duel par défaut à l'écran de sélection : **Pyromancien (J1) vs Berserker (J2)**.
+En hors ligne, l'écran de sélection choisit les deux classes. En ligne, chaque joueur choisit uniquement la sienne : le créateur partage le lien de son salon avec son adversaire.
+
+> Le premier transport en ligne utilise des requêtes de synchronisation courtes vers l'instance Next.js. Il est jouable sur une unique instance Node persistante, mais une partie ne survit pas encore à son redémarrage et ne peut pas être répartie sur plusieurs instances. Une persistance partagée et un WebSocket seront nécessaires avant un déploiement multi-instance.
 
 ## Déroulement d'une manche
 
 ```
-LANCER (les deux joueurs en même temps)
-  → RELANCE gratuite J1  → RELANCE gratuite J2
-  → ACTIONS J1           → ACTIONS J2
+LANCER commun (10 s, déclenché par le joueur qui ouvre)
+  → RELANCE gratuite du joueur qui ouvre → RELANCE gratuite de l'adversaire
+  → ACTIONS du joueur qui ouvre          → ACTIONS de l'adversaire
   → RÉSOLUTION simultanée
 ```
 
-Les deux joueurs lancent ensemble parce que le Nécromancien et le Voleur ont besoin
-d'un pool adverse à cibler. Les relances gratuites passent avant les capacités pour
-que la malédiction du Nécromancien ne soit pas balayée gratuitement par l'adversaire.
+J1 ouvre les manches impaires et J2 les manches paires. Les deux joueurs lancent
+ensemble parce que le Nécromancien et le Voleur ont besoin d'un pool adverse à
+cibler. Le joueur qui ouvre dispose de 10 secondes pour déclencher ce lancer, puis
+chaque manipulation dure 30 secondes et se valide automatiquement si le délai expire.
+Les relances gratuites passent avant les capacités pour que la malédiction du
+Nécromancien ne soit pas balayée gratuitement par l'adversaire.
 
 En phase d'actions, les capacités (✨ 💀 🔒) et les attaques se jouent librement, dans
 l'ordre voulu. **En validant le tour, tous les dés ⚔️ 🔥 🛡️ encore en main sont comptés
@@ -60,8 +65,8 @@ elle est recadrée en carré. Tant qu'un fichier manque, la carte affiche un
 cartouche avec le sigle d'affinité et le jeu reste jouable. Le nom de fichier vient
 du champ `slug` dans [game/classes.ts](game/classes.ts).
 
-Disposition : adversaire en haut (liseré rouge), joueur actif en bas (liseré bleu).
-**Les deux bandeaux s'échangent à chaque tour** — celui qui joue est toujours en bas.
+Disposition hors ligne : adversaire en haut (liseré rouge), joueur actif en bas (liseré bleu).
+En ligne, les bandeaux ne s'échangent pas : chaque navigateur conserve son camp en bas et l'adversaire en haut. Les actions sont désactivées tant que ce n'est pas son tour.
 
 ## Où toucher aux règles
 
@@ -90,7 +95,7 @@ components/    UI React, ne connaît que `dispatch` et `GameState`
 tests/         vérifications du moteur
 ```
 
-`reduce` est branché tel quel sur `useReducer` : l'UI ne calcule aucune règle.
+Hors ligne, `reduce` est branché tel quel sur `useReducer`. En ligne, les navigateurs envoient une commande au salon ; le serveur vérifie le siège du joueur et applique ce même `reduce`. L'UI ne calcule aucune règle.
 La résolution est déjà simultanée, donc passer à une sélection simultanée ou à du
 réseau ne touchera pas au calcul des dégâts.
 

@@ -668,6 +668,7 @@ section('22. Réserve');
   check('toujours en réserve après la manche', st.players.P1.dice[0].status, 'reserved');
   st = reduce(st, { type: 'ROLL_ROUND' });
   check('non relancé au nouveau lancer', st.players.P1.dice[0].face, 'SWORD');
+  st = reduce(st, { type: 'CONFIRM_REROLL' }); // J2 ouvre la manche 2, puis passe à J1
   st = reduce(st, { type: 'UNRESERVE_DIE', dieId: st.players.P1.dice[0].id });
   check('sorti de réserve', st.players.P1.dice[0].status, 'available');
   check('place rendue', freeReserveSlots(st, 'P1'), 3);
@@ -1027,6 +1028,48 @@ section('29. Limite de temps par manipulation');
 
   const stale = reduce(action, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ACTION', playerId: 'P1' });
   check('ancien minuteur ignoré après changement de main', stale.turn.activePlayer, 'P2');
+}
+
+section('30. Priorité alternée et lancer chronométré');
+{
+  let st = reduce(createInitialState(), {
+    type: 'START_GAME',
+    p1Class: 'BERSERKER',
+    p2Class: 'GUARDIAN',
+    seed: 73,
+  });
+  check('manche 1 : J1 ouvre le lancer', st.turn.activePlayer, 'P1');
+
+  const automaticRoll = reduce(st, { type: 'TIMEOUT_PHASE', round: 1, phase: 'ROLL', playerId: 'P1' });
+  check('10 s : le lancer passe automatiquement en relance', automaticRoll.turn.phase, 'REROLL');
+  check('10 s : J1 commence la première manipulation', automaticRoll.turn.activePlayer, 'P1');
+  check('10 s : les dés ont été lancés', automaticRoll.players.P1.dice.every((die) => die.rollNonce > 0), true);
+  check('10 s : le journal indique le lancer automatique', automaticRoll.log.at(-2)?.text, 'Temps écoulé : lancer automatique.');
+
+  st = reduce(st, { type: 'ROLL_ROUND' });
+  setFaces(st, 'P1', L);
+  setFaces(st, 'P2', L);
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('manche 1 : J2 suit pour la relance', st.turn.activePlayer, 'P2');
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('manche 1 : J1 ouvre les actions', st.turn.activePlayer, 'P1');
+  st = reduce(st, { type: 'END_TURN' });
+  check('manche 1 : J2 suit pour les actions', st.turn.activePlayer, 'P2');
+  st = reduce(st, { type: 'END_TURN' });
+  st = reduce(st, { type: 'NEXT_ROUND' });
+  check('manche 2 créée', st.turn.round, 2);
+  check('manche 2 : J2 ouvre le lancer', [st.turn.phase, st.turn.activePlayer], ['ROLL', 'P2']);
+
+  st = reduce(st, { type: 'ROLL_ROUND' });
+  setFaces(st, 'P1', L);
+  setFaces(st, 'P2', L);
+  check('manche 2 : J2 ouvre la première manipulation', [st.turn.phase, st.turn.activePlayer], ['REROLL', 'P2']);
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('manche 2 : J1 suit pour la relance', st.turn.activePlayer, 'P1');
+  st = reduce(st, { type: 'CONFIRM_REROLL' });
+  check('manche 2 : J2 ouvre les actions', [st.turn.phase, st.turn.activePlayer], ['ACTION', 'P2']);
+  st = reduce(st, { type: 'END_TURN' });
+  check('manche 2 : J1 suit pour les actions', st.turn.activePlayer, 'P1');
 }
 
 console.log(`\n${passed} réussis, ${failed} échoués\n`);

@@ -9,8 +9,10 @@ import type { ClassId } from '@/game';
 
 export default function ClassSelect({
   onStart,
+  onBack,
 }: {
   onStart: (p1: ClassId, p2: ClassId) => void;
+  onBack?: () => void;
 }) {
   // Duel de test demandé par défaut.
   const [p1, setP1] = useState<ClassId>('PYROMANCER');
@@ -19,9 +21,17 @@ export default function ClassSelect({
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[840px] flex-col justify-center gap-3 px-4 py-5">
       <header className="text-center">
+        {onBack ? (
+          <button type="button" className="btn btn-ghost mb-3" onClick={onBack}>
+            ← Mode de jeu
+          </button>
+        ) : null}
         <h1 className="title-serif text-2xl tracking-wide text-[var(--gold-light)]">
           Duel de Dés
         </h1>
+        <p className="mt-1 text-[0.62rem] uppercase tracking-[0.2em] text-[var(--self-light)]">
+          Hors ligne · même écran
+        </p>
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.58rem] uppercase tracking-[0.16em] text-[var(--muted)]">
           <span>
             {GAME_CONFIG.MAX_HP} PV · {GAME_CONFIG.DICE_COUNT} dés ·{' '}
@@ -108,7 +118,7 @@ export default function ClassSelect({
 
       <div className="flex justify-center">
         <button type="button" className="btn btn-primary btn-lg" onClick={() => onStart(p1, p2)}>
-          Commencer le duel
+          Commencer le duel local
         </button>
       </div>
     </main>

@@ -8,10 +8,14 @@ export default function GameOverOverlay({
   state,
   onRematch,
   onChangeClasses,
+  showRematch = true,
+  changeClassesLabel = 'Changer de classes',
 }: {
   state: GameState;
   onRematch: () => void;
   onChangeClasses: () => void;
+  showRematch?: boolean;
+  changeClassesLabel?: string;
 }) {
   if (!state.winner) return null;
 
@@ -72,11 +76,13 @@ export default function GameOverOverlay({
         </div>
 
         <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <button type="button" className="btn btn-primary btn-lg" onClick={onRematch}>
-            Rejouer
-          </button>
+          {showRematch ? (
+            <button type="button" className="btn btn-primary btn-lg" onClick={onRematch}>
+              Rejouer
+            </button>
+          ) : null}
           <button type="button" className="btn" onClick={onChangeClasses}>
-            Changer de classes
+            {changeClassesLabel}
           </button>
         </div>
       </div>

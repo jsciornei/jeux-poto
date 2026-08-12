@@ -37,5 +37,11 @@
 ## Hors périmètre du prototype
 
 - Pas de combos à trois dés.
-- Pas de mana, de statuts persistants, de cartes, de dé signature, de progression ou de multijoueur réseau.
+- Pas de mana, de statuts persistants, de cartes, de dé signature ni de progression.
 - Ne pas inventer de mécanique supplémentaire sans validation.
+
+## Convention réseau
+
+- Le multijoueur en ligne 1v1 emploie le même `GameState` et les mêmes commandes que le mode hors ligne.
+- Seul le serveur fait évoluer cet état. Il vérifie que le joueur connecté possède le camp actif avant de transmettre une commande au moteur.
+- Les deux camps restent visibles : le jeu ne possède pas d'information cachée à ce stade. Une vue en ligne ne doit donc masquer aucun dé, seulement désactiver les interactions du camp adverse.

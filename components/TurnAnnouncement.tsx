@@ -1,14 +1,19 @@
 'use client';
 
 import { getClass } from '@/game';
-import type { GameState } from '@/game';
+import type { GameState, PlayerId } from '@/game';
 
 export default function TurnAnnouncement({
   state,
   embedded = false,
+  viewerId,
+  compactOnline = false,
 }: {
   state: GameState;
   embedded?: boolean;
+  viewerId?: PlayerId;
+  /** En ligne, l’annonce ne montre pas l’identité de l’adversaire. */
+  compactOnline?: boolean;
 }) {
   const { round, phase, activePlayer } = state.turn;
   const player = state.players[activePlayer];
@@ -22,7 +27,10 @@ export default function TurnAnnouncement({
       : 'Seconde manipulation';
   const instruction = isRoll
     ? 'Les deux combattants lancent leurs dés'
-    : 'À vous de jouer';
+    : viewerId && viewerId !== activePlayer
+      ? 'L’adversaire joue'
+      : 'À vous de jouer';
+  const onlineInstruction = viewerId === activePlayer ? 'À votre tour !' : 'Tour de l’adversaire';
 
   return (
     <div
@@ -35,7 +43,9 @@ export default function TurnAnnouncement({
         <span className="turn-announcement-round">Manche {round}</span>
         <h2 className="title-serif turn-announcement-title">{title}</h2>
         <p className="turn-announcement-detail">
-          {isRoll ? (
+          {compactOnline ? (
+            onlineInstruction
+          ) : isRoll ? (
             instruction
           ) : (
             <>

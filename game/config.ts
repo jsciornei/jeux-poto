@@ -9,6 +9,9 @@ export const GAME_CONFIG = {
   /** Temps maximum accordé à un joueur pour chaque manipulation. */
   TURN_TIME_LIMIT_SECONDS: 30,
   TURN_TIME_LIMIT_MS: 30 * 1_000,
+  /** Temps accordé au joueur qui ouvre la manche pour lancer les dés. */
+  ROLL_TIME_LIMIT_SECONDS: 10,
+  ROLL_TIME_LIMIT_MS: 10 * 1_000,
 
   /** Points de vie de départ. */
   MAX_HP: 20,

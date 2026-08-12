@@ -7,7 +7,7 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 
 | Règle | Fichier | Où c'est vérifié |
 |---|---|---|
-| 20 PV, 5 dés, 6 faces, duel local 1v1 | 03 | `config.ts` · tests 17 |
+| 20 PV, 5 dés, 6 faces, duel 1v1 local ou en ligne | 03 | `config.ts` · tests 17 |
 | ⚔️ = 1 attaque, 2 pour le Berserker | 04, 02 | tests 1–2 |
 | 🛡️ = 1 défense, 2 pour le Gardien | 04, 02 | tests 3–4 |
 | 🔥 = +1 attaque avec au moins un ⚔️, jamais seul | 04 | tests 5 |
@@ -46,7 +46,8 @@ Comparaison du code actuel avec les cinq fichiers de règles de ce dossier.
 | Illusion de l'Arcaniste : ⚔️ 🔥 💀 🛡️, jamais 🔒, aux deux manipulations | 02 · 03 | tests 8 · 25 |
 | Ordre strict de résolution (soins → défense → attaque → directs → conditionnels) | 01 | tests 15 · 23 |
 | Lancer partiel : seuls les dés hors réserve sont relancés | 03 | tests 22 |
-| 30 s par manipulation, validation automatique à l'expiration | 03 | tests 29 |
+| J1 ouvre les manches impaires, J2 les paires ; lancer automatique après 10 s, puis 30 s par manipulation | 03 | tests 29–30 |
+| Salon en ligne : serveur autoritaire, camp local fixe en bas, commandes vérifiées par siège | 03 · 05 | `online.ts` · tests réseau |
 
 ## ❌ Manquant
 

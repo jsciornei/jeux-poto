@@ -24,7 +24,9 @@ interface PlayerStripProps {
   state: GameState;
   dispatch: Dispatch<Command>;
   playerId: PlayerId;
-  /** true = c'est ce joueur qui joue en ce moment (bandeau bleu, en bas). */
+  /** true = ce bandeau représente le joueur du navigateur. */
+  isSelf: boolean;
+  /** true = ce joueur peut manipuler ses dés maintenant. */
   isActive: boolean;
   isSelected: (die: DieModel) => boolean;
   isTargetable: (die: DieModel) => boolean;
@@ -35,7 +37,6 @@ interface PlayerStripProps {
   onLockPickDrop: (dieId: string, targetDieId: string) => void;
   showArcaneChoices: (die: DieModel) => boolean;
   onArcaneFacePick: (face: DiceFace) => void;
-  timeRemainingSeconds: number | null;
 }
 
 const PHASE_TITLE: Record<string, string> = {
@@ -71,6 +72,7 @@ export default function PlayerStrip({
   state,
   dispatch,
   playerId,
+  isSelf,
   isActive,
   isSelected,
   isTargetable,
@@ -81,7 +83,6 @@ export default function PlayerStrip({
   onLockPickDrop,
   showArcaneChoices,
   onArcaneFacePick,
-  timeRemainingSeconds,
 }: PlayerStripProps) {
   const [cardFlipped, setCardFlipped] = useState(false);
   const player = state.players[playerId];
@@ -130,8 +131,10 @@ export default function PlayerStrip({
     return undefined;
   };
 
+  const isTurnOwner = state.turn.activePlayer === playerId;
+
   return (
-    <section className={`frame player-board ${isActive ? 'frame-self' : 'frame-enemy'}`}>
+    <section className={`frame player-board ${isSelf ? 'frame-self' : 'frame-enemy'}`}>
       <div className="player-board-grid">
         {/* ---- Identité ---- */}
         <aside
@@ -155,7 +158,7 @@ export default function PlayerStrip({
                 <div className="player-identity">
                   <div
                     className={`text-[0.82rem] font-bold uppercase leading-tight tracking-[0.08em] ${
-                      isActive ? 'text-[var(--self-light)]' : 'text-[var(--enemy-light)]'
+                      isSelf ? 'text-[var(--self-light)]' : 'text-[var(--enemy-light)]'
                     }`}
                   >
                     {profile.name}
@@ -174,7 +177,7 @@ export default function PlayerStrip({
 
             <div>
               <div className="mb-1 flex items-baseline gap-1.5">
-                <span className={isActive ? 'text-[var(--self-light)]' : 'text-[var(--enemy-light)]'}>
+                <span className={isSelf ? 'text-[var(--self-light)]' : 'text-[var(--enemy-light)]'}>
                   ♥
                 </span>
                 <span className="stat-value">{Math.max(0, player.hp)}</span>
@@ -182,7 +185,7 @@ export default function PlayerStrip({
               </div>
               <div className="hp-track">
                 <div
-                  className={`hp-fill ${isActive ? 'hp-fill-self' : ''}`}
+                  className={`hp-fill ${isSelf ? 'hp-fill-self' : ''}`}
                   style={{ width: `${hpRatio * 100}%` }}
                 />
               </div>
@@ -257,26 +260,18 @@ export default function PlayerStrip({
 
         {/* ---- Dés ---- */}
         <div className="player-pool">
-          <h2 className={`panel-title ${isActive ? 'panel-title-self' : 'panel-title-enemy'}`}>
-            {isActive
-              ? phase === 'REROLL'
-                ? 'Votre tour — 1re manipulation'
-                : 'Votre tour — 2e manipulation'
-              : `Adversaire — ${PHASE_TITLE[phase] ?? ''}`}
-            {timeRemainingSeconds !== null ? (
-              <span
-                className={`turn-timer ${timeRemainingSeconds <= 10 ? 'turn-timer-urgent' : ''}`}
-                aria-label={`${timeRemainingSeconds} secondes restantes`}
-              >
-                <span className="turn-timer-value">{timeRemainingSeconds}s</span>
-                <span className="turn-timer-track" aria-hidden="true">
-                  <span
-                    className="turn-timer-fill"
-                    style={{ width: `${(timeRemainingSeconds / GAME_CONFIG.TURN_TIME_LIMIT_SECONDS) * 100}%` }}
-                  />
-                </span>
-              </span>
-            ) : null}
+          <h2 className={`panel-title ${isSelf ? 'panel-title-self' : 'panel-title-enemy'}`}>
+            {isSelf
+              ? isTurnOwner
+                ? phase === 'REROLL'
+                  ? 'Votre tour — 1re manipulation'
+                  : phase === 'ACTION'
+                    ? 'Votre tour — 2e manipulation'
+                    : PHASE_TITLE[phase] ?? ''
+                : 'Votre camp — en attente'
+              : isTurnOwner
+                ? 'Adversaire joue'
+                : `Adversaire — ${PHASE_TITLE[phase] ?? ''}`}
           </h2>
 
           <div
@@ -356,7 +351,13 @@ export default function PlayerStrip({
 
         {/* ---- Actions ---- */}
         <div className="player-actions">
-          <ActionColumn state={state} dispatch={dispatch} playerId={playerId} isActive={isActive} />
+          <ActionColumn
+            state={state}
+            dispatch={dispatch}
+            playerId={playerId}
+            isSelf={isSelf}
+            isActive={isActive}
+          />
         </div>
       </div>
     </section>

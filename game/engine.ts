@@ -48,6 +48,11 @@ import type {
 
 const PLAYER_NAMES: Record<PlayerId, string> = { P1: 'Joueur 1', P2: 'Joueur 2' };
 
+/** La priorité de manche alterne : P1 ouvre les manches impaires, P2 les paires. */
+export function firstPlayerForRound(round: number): PlayerId {
+  return round % 2 === 1 ? 'P1' : 'P2';
+}
+
 const clone = (state: GameState): GameState => structuredClone(state);
 
 function pushLog(
@@ -255,7 +260,7 @@ function startGame(
   state.turn = {
     round: 1,
     phase: 'ROLL',
-    activePlayer: 'P1',
+    activePlayer: firstPlayerForRound(1),
     selectedDiceIds: [],
     comboDiceIds: [],
     pendingAction: null,
@@ -302,7 +307,7 @@ function rollRound(state: GameState): GameState {
   }
 
   draft.turn.phase = 'REROLL';
-  draft.turn.activePlayer = 'P1';
+  draft.turn.activePlayer = firstPlayerForRound(round);
   draft.turn.rerollAnimating = false;
   draft.turn.selectedDiceIds = [];
   draft.turn.comboDiceIds = [];
@@ -362,16 +367,17 @@ function applyReroll(state: GameState): GameState {
   return draft;
 }
 
-/** Passe la main : J1 relance, puis J2, puis on ouvre la phase d'actions. */
+/** Le joueur qui ouvre la manche relance puis agit avant son adversaire. */
 function endReroll(state: GameState): GameState {
   if (state.turn.phase !== 'REROLL') return state;
   const draft = clone(state);
   draft.turn.rerollAnimating = false;
-  if (draft.turn.activePlayer === 'P1') {
-    draft.turn.activePlayer = 'P2';
+  const first = firstPlayerForRound(draft.turn.round);
+  if (draft.turn.activePlayer === first) {
+    draft.turn.activePlayer = opponentOf(first);
   } else {
     draft.turn.phase = 'ACTION';
-    draft.turn.activePlayer = 'P1';
+    draft.turn.activePlayer = first;
   }
   draft.turn.selectedDiceIds = [];
   draft.turn.comboDiceIds = [];
@@ -401,11 +407,17 @@ function timeoutPhase(
   draft.turn.pendingAction = null;
   draft.turn.selectedDiceIds = [];
   draft.turn.comboDiceIds = [];
-  pushLog(draft, active, 'Temps écoulé : phase validée automatiquement.', 'system');
+  pushLog(
+    draft,
+    active,
+    command.phase === 'ROLL'
+      ? 'Temps écoulé : lancer automatique.'
+      : 'Temps écoulé : phase validée automatiquement.',
+    'system',
+  );
 
-  return command.phase === 'REROLL'
-    ? endReroll(applyReroll(draft))
-    : endTurn(draft);
+  if (command.phase === 'ROLL') return rollRound(draft);
+  return command.phase === 'REROLL' ? endReroll(applyReroll(draft)) : endTurn(draft);
 }
 
 /* ------------------------------------------------------------------ */
@@ -970,8 +982,9 @@ function endTurn(state: GameState): GameState {
   draft = autoUse(draft, draft.turn.activePlayer);
   draft.turn.selectedDiceIds = [];
 
-  if (draft.turn.activePlayer === 'P1') {
-    draft.turn.activePlayer = 'P2';
+  const first = firstPlayerForRound(draft.turn.round);
+  if (draft.turn.activePlayer === first) {
+    draft.turn.activePlayer = opponentOf(first);
     return draft;
   }
   return resolveRound(draft);
@@ -1165,7 +1178,7 @@ function nextRound(state: GameState): GameState {
   }
   draft.turn.round += 1;
   draft.turn.phase = 'ROLL';
-  draft.turn.activePlayer = 'P1';
+  draft.turn.activePlayer = firstPlayerForRound(draft.turn.round);
 
   // Table rase AVANT le lancer : sans ça le plateau afficherait encore les dés
   // et les actions de la manche précédente, et les compteurs dérivés (💀, 🔒,

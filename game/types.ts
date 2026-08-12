@@ -261,9 +261,9 @@ export type Phase =
   | 'SETUP'
   /** En attente du lancer commun. */
   | 'ROLL'
-  /** Relance gratuite, J1 puis J2. */
+  /** Relance gratuite, joueur qui ouvre la manche puis adversaire. */
   | 'REROLL'
-  /** Utilisation des dés + capacités, J1 puis J2. */
+  /** Utilisation des dés + capacités, joueur qui ouvre la manche puis adversaire. */
   | 'ACTION'
   /** Écran de résolution simultanée. */
   | 'RESOLUTION'
@@ -345,8 +345,8 @@ export type Command =
   | { type: 'APPLY_REROLL' }
   | { type: 'END_REROLL' }
   | { type: 'CONFIRM_REROLL' }
-  /** Expiration vérifiée d'une manipulation : elle est automatiquement validée. */
-  | { type: 'TIMEOUT_PHASE'; round: number; phase: 'REROLL' | 'ACTION'; playerId: PlayerId }
+  /** Expiration vérifiée d'une phase chronométrée : elle est automatiquement validée. */
+  | { type: 'TIMEOUT_PHASE'; round: number; phase: 'ROLL' | 'REROLL' | 'ACTION'; playerId: PlayerId }
   | { type: 'TOGGLE_SELECT'; dieId: string }
   /** Ajoute un dé dans la zone Combo par glisser-déposer. */
   | { type: 'ADD_TO_COMBO'; dieId: string }
